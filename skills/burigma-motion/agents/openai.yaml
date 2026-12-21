@@ -1,4 +1,4 @@
 interface:
   display_name: "BURIGMA Motion"
-  short_description: "Voiceover in, animated social video out, rendered locally"
-  default_prompt: "Use $burigma-motion to turn my voiceover into a 9:16 animated explainer with my brand colors, kinetic type, mascot, music and a cover image."
+  short_description: "Motion design films and explainers, rendered locally"
+  default_prompt: "Use $burigma-motion to design a 20-second launch film for my product with kinetic type, shape morphs, music and sound effects."

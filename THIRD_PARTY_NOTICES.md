@@ -14,8 +14,11 @@ music, sound effects or voice recordings.
 
 ## Fonts
 
-No fonts are bundled. The renderer uses fonts named in `brand.json` or common system fonts already present on the
-machine (e.g. Segoe UI, Helvetica, DejaVu). You are responsible for the license of any font you configure.
+No fonts are bundled. The renderer uses fonts named in `brand.json`, fonts installed on request with
+`burigma-motion fonts --install inter` — [Inter](https://github.com/rsms/inter) by Rasmus Andersson, SIL Open Font
+License 1.1, downloaded from its official release into `~/.burigma_motion/fonts/inter/` together with its license —
+or common system fonts already present on the machine (e.g. Segoe UI, Helvetica, DejaVu). You are responsible for
+the license of any font you configure.
 
 ## Media
 
@@ -24,9 +27,10 @@ machine (e.g. Segoe UI, Helvetica, DejaVu). You are responsible for the license 
 - The demo voiceover is generated on your machine by your operating system's text-to-speech engine and is not part
   of the repository.
 - The mascot "Bit" is an original design drawn from geometric primitives in `components/mascot.py`.
+- The BURIGMA Motion mark (`brandmark.py`) and the launch film are original works of this project.
 
 ## Inspiration
 
 The agent-skill packaging (a `SKILL.md` plus Claude Code and Codex plugin manifests) follows the publicly
-documented formats of those tools and was informed by studying open-source projects such as Cinetic (MIT).
-No code or assets were copied.
+documented formats of those tools. Motion principles were informed by studying public launch films, including
+the Cinetic v3 showcase (MIT project); see docs/MOTION_LANGUAGE.md. No code, artwork, footage or audio was copied.

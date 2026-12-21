@@ -1,80 +1,76 @@
 ---
 name: burigma-motion
-description: Turn a voiceover, brand references and a short prompt into a short animated social video (Reels/Shorts/TikTok/feed) with kinetic typography, a customizable mascot, optional 3D, synced SFX and music, rendered locally to MP4 with FFmpeg, plus a separate cover image. Use for informative explainer clips, product or tip videos, "make a video from this voice note", 9:16 / 16:9 / 4:5 / 1:1 exports, voiceover pause trimming and speed-up, and editing an existing BURIGMA Motion project (build/plan.json).
+description: Design and render original motion graphics locally with Python and FFmpeg — launch films, product promos, kinetic typography, logo reveals, shape morphs, masks and layered transitions with an original score and balanced SFX — plus quick animated explainers for Reels/Shorts/TikTok from an optional voiceover or script. Use for any short animated video, 9:16 / 16:9 / 4:5 / 1:1 exports, brand intros and outros, cover images, and editing BURIGMA Motion projects (film.py or build/plan.json).
 license: MIT
 ---
 
 # BURIGMA Motion
 
-You direct; the toolkit renders. Every frame is drawn by Python (Pillow + NumPy) and encoded by FFmpeg.
-**Never** open a browser preview, start a local server or ask for an API key. Check results with PNG
-contact sheets (`frames`) and the final MP4.
+You are the motion designer; the toolkit rasterizes, scores and encodes. Every frame is drawn by Python
+(Pillow + NumPy) and encoded by FFmpeg. **Never** open a browser preview, start a server or ask for an API key.
+Check work with PNG contact sheets and the final MP4.
 
 ## 0. Find the toolkit
 
 Run `burigma-motion doctor`. If the command is missing, find the toolkit root: the path in `TOOLKIT_PATH.txt`
 next to this file (installer copy), or two folders above this file (plugin install / repository checkout).
-Then run `python -m pip install -e "<root>"`, or call `python -m burigma_motion` with `PYTHONPATH=<root>/src`.
-Fix every `[FAIL]` line before continuing (FFmpeg install commands are printed).
+Then `python -m pip install -e "<root>"`, or run `python -m burigma_motion` with `PYTHONPATH=<root>/src`.
+For premium type run `burigma-motion fonts --install inter` once (OFL font, downloaded from its release).
 
-## 1. Collect the brief
+## 1. Choose the mode
 
-You need: a voiceover file, brand references (colors, logo, handle, mascot wishes; a logo or screenshot is enough),
-and a one-line prompt (topic, audience, tone). Ask only for what is missing. Also ask for the exact script text
-if the user has it: it gives precise timing without Whisper.
+| Brief | Mode |
+|---|---|
+| Launch film, promo, logo reveal, brand piece, anything that needs topic-specific animation | **Film** (§2) |
+| Many quick explainers from voice notes or scripts, speed over craft | **Explainer pipeline** (§3) |
 
-## 2. Set up the project (outside this skill folder; never inside the toolkit repo)
+A voiceover is optional in both. Films usually have none.
 
-```sh
-burigma-motion new <dir> --voice <file> --prompt "<prompt>" --formats 9:16 --lang <en|tr|…>
-burigma-motion brand <logo.png> --name "<Brand>" --out <dir>/brand.json   # starter palette, then adjust by eye
-```
+## 2. Film mode — custom motion design
 
-Copy the voiceover into the project; the original is never modified. Put the script in `<dir>/script.txt`
-(one sentence per line). Without a script, `transcribe: "auto"` uses faster-whisper if installed; otherwise
-transcribe the audio yourself into script.txt. Edit `project.json` for speed (`voice_processing.speed`,
-1.05–1.15 typical), pause trimming, formats, music (`"auto"` = original synthesized bed, `"none"`, or a licensed
-file path), mascot and 3D switches.
+Read [docs/FILM_API.md](../../docs/FILM_API.md) and [docs/MOTION_LANGUAGE.md](../../docs/MOTION_LANGUAGE.md)
+(relative to the toolkit root), and the complete example `examples/promo/film.py`.
 
-## 3. Plan, then direct the plan
+1. **Write the film before the shots.** One sentence of what the viewer should understand; then a beat sheet on
+   a bar grid (e.g. 120 BPM → 2 s bars): what moves first, what each scene hands to the next, the hardest second.
+2. **Pick one visual rule** from the subject or brand (shapes, palette, type) and develop it in different ways.
+   Do not reuse the example's scenes; invent ones that only this subject could have.
+3. **Continuity:** every scene passes an element to the next (morph, matte, the same object moving on).
+   One place to read; regular/medium weight; accent one word.
+4. **Timing:** compact transfers (6–18 frames at 60 fps), `SNAP` entrances, `PUSH` exits, holds long enough
+   to read, motion blur only around fast moves (callable `motion_blur`).
+5. **Sound:** a `Score` with sections that follow the picture, `hit()` on the key moment, effects with
+   `score.sfx(t, kind, pan=…)` — they are auto-balanced under the music. Keep ~10–20 cues for 20 s.
+6. **Check, then render:**
+   ```sh
+   burigma-motion film <dir>/film.py --frames 0.5,2,4.2,…   # look at the PNG; fix; repeat
+   burigma-motion film <dir>/film.py --preview              # half size, 30 fps, whole timing
+   burigma-motion film <dir>/film.py                        # final MP4 (e.g. 1920×1080 @ 60 fps)
+   ```
+   Judge transitions at native cadence: `ffmpeg -ss <t> -t 2 -i out.mp4 -vf "fps=10,scale=320:-1,tile=5x4" sheet.png`.
+   Report the file, duration, resolution, fps and loudness (printed at the end).
 
-```sh
-burigma-motion plan <dir>          # voice cleanup → timed transcript → build/plan.json
-```
+Keep each film in its own folder outside the toolkit (`film.py`, generated `build/`, `out/`).
 
-`build/plan.json` is a time-coded storyboard. **Read it and improve it before rendering** — this is your
-creative pass (schema: [references/plan-schema.md](references/plan-schema.md); all options:
-`burigma-motion catalog`):
-
-- One idea per scene. The first 1–2 s must move and read instantly (hook). Keep visual changes every ~1.5–3 s.
-- Pick the scene type that *shows* the sentence: numbers → `stat`, A vs B → `compare`, enumerations → `list`,
-  questions → `question`, personality → `mascot`, abstract claim → `object3d` (optional) or `statement`.
-- Choose `emphasis` words that carry meaning (1–2 per scene). Never invent numbers: `stat` shows only spoken
-  numbers; set `data.chart: true` only when the numbers are truly comparable.
-- Vary variants, tones (`dark`/`light`/`accent`) and transitions; avoid repeating last videos (the planner
-  already reads `~/.burigma_motion/history.json`; `--seed N` gives a fresh plan).
-- Keep SFX supportive: ≤ ~22 cues/min, gains ≤ 0.35, voice always on top.
-- Set `"locked": true` in plan.json so a later `make` keeps your edits.
-
-## 4. Check frames, then render
+## 3. Explainer pipeline — voiceover or script to video
 
 ```sh
-burigma-motion frames <dir> [--format 16:9]       # contact sheet PNG with safe-area guides — look at it
-burigma-motion render <dir> --preview             # optional: half size, 15 fps
-burigma-motion make <dir>                         # audio mix, final MP4 per format, cover PNG
-burigma-motion render <dir> --from 6 --to 9       # re-render only a segment while fixing something
+burigma-motion new <dir> [--voice <file>] [--script <file>] --prompt "<prompt>" --formats 9:16 --lang <en|tr>
+burigma-motion brand <logo.png> --name "<Brand>" --out <dir>/brand.json
+burigma-motion plan <dir>        # build/plan.json — read it, improve it (schema: references/plan-schema.md)
+burigma-motion frames <dir>      # contact sheet with safe-area guides
+burigma-motion make <dir>        # mix, MP4 per format, cover PNG
 ```
 
-Open the contact-sheet PNGs and judge them: text inside the red safe rectangle, nothing clipped, readable size,
-emphasis on the right words, mascot not covering text, last frame still moving. Fix the plan, re-run `frames`,
-then render. Report the output paths, duration and loudness (`build/mix.json`) to the user.
+With a voiceover: pauses are trimmed, speech is sped up (pitch kept) and words are timed to the audio (script
+alignment or local faster-whisper). Without one: `script.txt` alone sets the pace (`reading_speed` words/s).
+Direct the plan: one idea per scene, real numbers only, varied variants/tones, `"locked": true` to keep edits.
 
-## 5. Rules
+## 4. Rules
 
-- Inputs are read-only; outputs go to `<dir>/build` and `<dir>/out`. New versions get new file names.
-- Verify facts you put on screen; say so when you could not.
-- Music/SFX/images from outside must have a license that allows this use; record it in the project.
-  The built-in music and SFX are synthesized from code and carry no third-party rights.
-- Keep private brand kits, client footage and private mascots out of the toolkit repository
-  (use the git-ignored `brands/` folder or the project folder).
+- Inputs are read-only; outputs go to `build/` and `out/`. New versions get new file names.
+- Verify facts you put on screen. Only spoken/real numbers in charts.
+- External music, images, fonts or footage need a license that allows the use; record it next to the project.
+  The built-in score and SFX are synthesized from code.
+- Keep private brands, client footage and private mascots out of the toolkit repository.
 - Talk to the user in their language.

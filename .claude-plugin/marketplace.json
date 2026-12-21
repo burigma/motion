@@ -2,12 +2,12 @@
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "burigma-motion",
   "owner": { "name": "burigma" },
-  "description": "Voiceover-driven motion design for coding agents.",
+  "description": "Offline motion design for coding agents.",
   "plugins": [
     {
       "name": "burigma-motion",
       "source": "./",
-      "description": "Voiceover in, animated social video out. Local rendering with Python and FFmpeg; no browser, no API key."
+      "description": "Custom motion design films and animated explainers, rendered locally with Python and FFmpeg; no browser, no API key."
     }
   ]
 }

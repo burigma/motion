@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "burigma-motion",
   "displayName": "BURIGMA Motion",
-  "version": "0.1.0",
-  "description": "Turn a voiceover, brand references and a short prompt into an animated social video with kinetic typography, a mascot, optional 3D, synced sound and a cover, rendered locally with Python and FFmpeg.",
+  "version": "2.0.0",
+  "description": "Offline motion design for coding agents: custom launch films with kinetic type, morphs, masks, layers and an original score, plus quick animated explainers from an optional voiceover. Rendered locally with Python and FFmpeg.",
   "author": { "name": "burigma" },
   "license": "MIT",
   "keywords": ["video", "motion-design", "kinetic-typography", "social-video", "ffmpeg", "voiceover"]

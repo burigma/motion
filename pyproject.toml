@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "burigma-motion"
-version = "0.1.0"
-description = "Voiceover-driven motion design toolkit for coding agents: animated social videos rendered locally with Python and FFmpeg."
+version = "2.0.0"
+description = "Offline motion design toolkit for coding agents: custom films and animated social videos rendered locally with Python and FFmpeg."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"

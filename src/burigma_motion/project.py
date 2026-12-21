@@ -62,11 +62,15 @@ class Project:
     def name(self) -> str:
         return slug(self.cfg.get("name") or self.root.name)
 
-    def voice_file(self) -> Path:
+    def voice_file(self) -> Path | None:
+        """The voiceover, or None for a voiceless video (timing then comes from script.txt)."""
         p = self.path("voice")
-        if not p or not p.exists():
-            raise MotionError(f"Voiceover not found: {p}. Put your recording at that path (wav/mp3/m4a…).")
-        return p
+        if p and p.exists():
+            return p
+        if self.script_text():
+            return None
+        raise MotionError(f"Neither a voiceover ({p}) nor a script.txt was found. Provide at least one; "
+                          "for fully custom animation without either, write a film script (burigma-motion film).")
 
     def script_text(self) -> str | None:
         p = self.path("script")

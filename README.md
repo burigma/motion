@@ -1,23 +1,40 @@
 # BURIGMA Motion
 
-**Voiceover in, animated social video out — directed by your coding agent, rendered on your machine.**
+**Motion design written in code by your coding agent, rendered on your machine.**
 
-BURIGMA Motion is an open-source motion design toolkit for Claude Code and Codex, specialised in short,
-informative, animated videos for Reels, Shorts, TikTok and feeds. Give it a voiceover, a few brand references
-and a one-line prompt. It trims the pauses, speeds the voice up gently, plans time-coded scenes from what is
-said, animates kinetic typography, a brand mascot and optional 3D, scores original music and sound effects in
-sync, and renders MP4s plus a separate cover image.
+BURIGMA Motion is an open-source motion design toolkit for Claude Code and Codex. It has two modes:
+
+- **Film (V2)** — custom, topic-specific motion design: vector shapes and morphs, track mattes and layers,
+  variable-font kinetic typography with per-glyph control, motion blur, grain, and an original score with
+  auto-balanced sound effects. No voiceover needed. See the [launch film](examples/promo/film.py) and the
+  [Film API](docs/FILM_API.md).
+- **Explainer pipeline (V1)** — short informative social videos from a voiceover *or* just a script: pause
+  trimming, speed-up, word-timed kinetic type, a planned storyboard, a mascot, music and a cover image.
+
+Shared by both:
 
 - **No browser, no localhost, no API key.** Every frame is drawn by Python (Pillow + NumPy) and encoded by FFmpeg.
   Your agent works with its existing subscription; checks are done on PNG contact sheets.
-- **A different video every time.** Seven style packs, 28 scene variants, nine transitions and a local history
-  of past videos keep scene sequences from repeating.
-- **Four formats from one plan:** 9:16, 16:9, 4:5 and 1:1, each with platform safe areas.
+- **Any format:** 1920×1080 at 60 fps films, and 9:16, 16:9, 4:5, 1:1 social formats with safe areas.
 - **License-clean output.** Music and SFX are synthesized from code; no third-party media ships with the toolkit.
+
+### Film quick start
+
+```sh
+burigma-motion fonts --install inter                       # optional, OFL font with a variable weight axis
+burigma-motion film examples/promo/film.py --frames 1,6,16  # contact sheet PNG
+burigma-motion film examples/promo/film.py                  # 22 s, 1920×1080, 60 fps MP4 in examples/promo/out
+```
+
+The launch film's visual rule: everything is born from, and returns to, the four tiles of the BURIGMA Motion mark
+(two squares and two D-bowls). Each scene hands an element to the next — dot → tiles → field → line → type →
+cursor → shape → underline → iris → cards → frame → chip → mark. Principles: [Motion language](docs/MOTION_LANGUAGE.md).
+
+### Explainer pipeline
 
 | Step | What happens |
 |---|---|
-| Voice | pause trimming (> 0.35 s → 0.2 s, 12 ms crossfades), pitch-preserving speed-up, compression, limiter |
+| Voice (optional) | pause trimming (> 0.35 s → 0.2 s, 12 ms crossfades), pitch-preserving speed-up, compression, limiter; without a voice, script.txt sets the reading pace |
 | Transcript | your script aligned to detected speech (dynamic programming on pauses), or local faster-whisper |
 | Plan | `build/plan.json`: scene type, variant, tone, transition, emphasis, mascot poses, SFX cues, music sections |
 | Audio | original music bed arranged to the plan, ducked ~18 dB under speech; SFX snapped to the beat; −14 LUFS |
@@ -76,6 +93,9 @@ check frames, render, report. Schema: [plan-schema.md](skills/burigma-motion/ref
 | `make <dir>` | every step, cached |
 | `catalog` | scene types, variants, styles, transitions, SFX, poses as JSON |
 | `demo` | build the example project end to end |
+| `film <film.py> [--frames t,…] [--preview] [--from s --to s]` | render a custom film (V2) |
+| `fonts [--install inter]` | list / install optional open-license fonts |
+| `brandmark [--out file.png]` | export the BURIGMA Motion mark |
 
 ## Brand and mascot
 
@@ -89,18 +109,20 @@ transparent PNG. Keep private brands and mascots in the git-ignored `brands/` fo
 
 ```
 src/burigma_motion/
-  audio/        voice cleanup, alignment, synthesized SFX + music, mix and loudness
+  motion/       V2 film engine: geometry, morphs, canvas (mattes, layers, blur), typography, timing, renderer
+  audio/        voice cleanup, alignment, synthesized SFX, music bed and film score, mix and loudness
   plan/         automatic planner and style packs (+ cross-video history)
   engine/       canvas, fonts, text fitting, easing, composer, parallel renderer
   components/   kinetic type, backgrounds, mascot, icons/charts, transitions, 3D
   scenes/       hook, statement, stat, list, compare, question, mascot, object3d, outro
   cover.py · pipeline.py · cli.py · doctor.py
 skills/burigma-motion/   agent skill (Claude Code + Codex)
-examples/demo/           original example: script, brand, TTS voice generator
+examples/promo/          V2 launch film (film.py)
+examples/demo/           V1 example: script, brand, TTS voice generator
 docs/                    architecture, Turkish guide
 ```
 
-More: [Architecture](docs/ARCHITECTURE.md) · [Türkçe kullanım rehberi](docs/KULLANIM_REHBERI.md) ·
+More: [Film API](docs/FILM_API.md) · [Motion language](docs/MOTION_LANGUAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Türkçe kullanım rehberi](docs/KULLANIM_REHBERI.md) ·
 [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## License

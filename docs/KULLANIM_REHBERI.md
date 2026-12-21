@@ -100,3 +100,24 @@ klasörünü kullanın.
 | Zamanlama kayık | `script.txt` cümlelerinin seslendirmeyle birebir aynı olduğundan emin olun; `burigma-motion voice <dir>` |
 | Türkçe karakter hatalı | `brand.json` → `fonts` alanına Türkçe destekli bir font verin; `language: "tr"` |
 | Render yavaş | `render --preview` (yarı boyut, 15 fps) veya `--from/--to` ile yalnızca bir bölüm |
+
+## 9. V2: Film modu (seslendirme gerekmez)
+
+Hazır sahne şablonlarını art arda dizmek yerine, konuya özel animasyonu doğrudan kodla tasarlarsınız. Ajan bir
+`film.py` yazar; motor vektör şekilleri, morph geçişlerini, maskeleri (track matte), katmanları, variable font ile
+harf bazlı kinetik tipografiyi, hareket bulanıklığını, greni ve özgün müziği üretir.
+
+```sh
+burigma-motion fonts --install inter                        # isteğe bağlı: Inter (OFL) fontu, resmî sürümden indirilir
+burigma-motion film examples/promo/film.py --frames 1,6,16  # seçili anların kontak sayfası (PNG)
+burigma-motion film examples/promo/film.py --preview        # yarı boyut, 30 fps
+burigma-motion film examples/promo/film.py                  # final: 1920×1080, 60 fps MP4 → examples/promo/out/
+burigma-motion brandmark --out isaret.png                   # marka sembolünü PNG olarak dışa aktar
+```
+
+- Örnek tanıtım filmi: `examples/promo/film.py` (22 sn, seslendirmesiz, müzik ve dengeli SFX).
+- API: `docs/FILM_API.md` · Hareket dili ve ilkeler: `docs/MOTION_LANGUAGE.md`.
+- Ses efektleri `score.sfx(t, "whoosh", pan=…)` ile yerleştirilir ve o andaki müzik seviyesine göre otomatik
+  dengelenir; müziği bastırmaz, kaybolmaz.
+- V1 açıklama hattında da seslendirme artık isteğe bağlı: yalnızca `script.txt` verirseniz okuma hızına göre
+  zamanlanır (`project.json` → `reading_speed`, saniyede kelime).

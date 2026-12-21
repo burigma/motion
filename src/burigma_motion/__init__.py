@@ -1,8 +1,9 @@
-"""BURIGMA Motion: voiceover-driven motion design toolkit for coding agents.
+"""BURIGMA Motion: an offline motion design toolkit for coding agents.
 
-Renders short, animated, informative social videos entirely offline:
-Python (Pillow + NumPy) draws every frame, FFmpeg encodes. No browser,
-no local server, no API key.
+V2 film engine (`burigma_motion.motion`): custom vector animation, kinetic type,
+morphs, mattes, layers, motion blur and an original score — voice optional.
+V1 explainer pipeline: voiceover or script → planned, animated social videos.
+Python (Pillow + NumPy) draws every frame, FFmpeg encodes. No browser, no server, no API key.
 """
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"

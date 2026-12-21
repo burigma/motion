@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "burigma-motion",
-  "version": "0.1.0",
-  "description": "Turn a voiceover, brand references and a short prompt into an animated social video, rendered locally with Python and FFmpeg.",
+  "version": "2.0.0",
+  "description": "Offline motion design for coding agents: custom films and animated social videos, rendered locally with Python and FFmpeg.",
   "author": { "name": "burigma" },
   "license": "MIT",
   "keywords": ["video", "motion-design", "kinetic-typography", "social-video", "ffmpeg"],
@@ -11,12 +11,12 @@
       "interface": {
         "displayName": "BURIGMA Motion",
         "shortDescription": "Voiceover in, animated social video out.",
-        "longDescription": "Plans scenes from your voiceover, animates kinetic type, a brand mascot and optional 3D, syncs original music and sound effects, and renders MP4s plus a cover image on your machine. No browser preview, no API key.",
+        "longDescription": "Write custom motion design in code: vector shapes, morphs, mattes, variable-font kinetic type, motion blur and an original score with balanced sound effects. Or turn a voiceover or script into a planned explainer. Everything renders on your machine; no browser preview, no API key.",
         "developerName": "burigma",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "defaultPrompt": [
-          "Use BURIGMA Motion to turn voice.wav into a 9:16 explainer in our brand colors.",
+          "Use BURIGMA Motion to make a 20-second launch film for our product, 1920x1080 at 60 fps.",
           "Use BURIGMA Motion to export this project in 16:9, 4:5 and 1:1 too."
         ],
         "brandColor": "#FF5A36"

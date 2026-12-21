@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/). The version liv
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-21
+
+### Added
+- V2 film engine (`burigma_motion.motion`): vector paths, affine transforms, shape morphing, trim paths,
+  premultiplied float compositing, track mattes, layers with blur/glow, linear/radial gradients, per-glyph
+  kinetic typography with variable-font weight, motion blur, grain, vignette, parallel 60 fps rendering.
+- Timing toolkit: cubic-bezier curves (SNAP, GLIDE, PUSH, SETTLE), keyframes, damped springs, beat grid.
+- `Score`: original stereo score by sections (intro, groove, build, outro, hits) with sidechain, reverb and
+  automatic SFX balancing against the music; panned and moving SFX.
+- BURIGMA Motion brand mark (modular B) and `brandmark` export; motion language notes.
+- `burigma-motion film`, `fonts --install inter` (OFL, downloaded from the official release, not bundled).
+- V2 launch film `examples/promo/film.py` (22 s, 1920×1080, 60 fps, no voiceover).
+
+### Changed
+- The voiceover is optional in the explainer pipeline; `script.txt` alone sets the timing.
+- Skill rewritten around two modes (film, explainer).
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

@@ -28,6 +28,8 @@ def _newer(a: Path, *bs: Path | None) -> bool:
 def step_voice(p: Project, force: bool = False) -> dict:
     meta_f = p.build / "voice.json"
     src = p.voice_file()
+    if src is None:
+        return _voiceless_timing(p, meta_f)
     if not force and _newer(meta_f, src, p.root / "project.json"):
         return read_json(meta_f)
     vp = p.cfg["voice_processing"]
@@ -36,6 +38,26 @@ def step_voice(p: Project, force: bool = False) -> dict:
                          keep_pause=vp.get("keep_pause", 0.2), speed=vp.get("speed", 1.0))
     print(f"  {meta['raw_duration']}s -> {meta['duration']}s  ({meta['pauses_trimmed']} pauses trimmed, "
           f"{len(meta['phrases'])} phrases)")
+    return meta
+
+
+def _voiceless_timing(p: Project, meta_f: Path) -> dict:
+    """No voiceover: give every sentence a comfortable on-screen reading time instead."""
+    from .audio.align import split_sentences, word_weight
+    for stale in ("voice_clean.wav", "voice_env.json"):
+        (p.build / stale).unlink(missing_ok=True)
+    wps = float(p.cfg.get("reading_speed", 2.6))  # words per second shown
+    phrases, t = [], 0.2
+    for s in split_sentences(p.script_text() or ""):
+        n = len(s.split())
+        d = max(1.6, n / wps + 0.5)
+        phrases.append([round(t, 3), round(t + d, 3)])
+        t += d + 0.35
+    meta = {"source": None, "voiceless": True, "duration": round(t, 3), "raw_duration": round(t, 3),
+            "removed_seconds": 0, "pauses_trimmed": 0, "speed": 1.0, "phrases": phrases,
+            "pause_lengths": [1.0] * max(0, len(phrases) - 1)}
+    write_json(meta_f, meta)
+    print(f"* no voiceover: timing from script.txt ({len(phrases)} sentences, {meta['duration']}s)")
     return meta
 
 

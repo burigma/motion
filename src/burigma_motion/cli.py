@@ -143,6 +143,30 @@ def cmd_demo(a):
     cmd_make(a)
 
 
+def cmd_film(a):
+    from .motion.film import film_frames, render_film
+    if a.frames:
+        times = [float(x) for x in a.frames.split(",")]
+        out = Path(a.out) if a.out else Path(a.script).resolve().parent / "out" / "frames.png"
+        print("OK", film_frames(a.script, times, out, scale=a.scale))
+        return
+    render_film(a.script, a.out, preview=a.preview, workers=a.workers, t0=a.t0, t1=a.t1)
+
+
+def cmd_fonts(a):
+    from .motion import fontpack
+    if a.install:
+        for f in fontpack.install(a.install):
+            print("installed", f)
+    print(json.dumps(fontpack.status(), indent=2))
+
+
+def cmd_brandmark(a):
+    from .brandmark import save_png
+    save_png(a.out, a.size, a.background)
+    print("OK", a.out)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="burigma-motion", description="Voiceover -> animated social video, rendered locally.")
     ap.add_argument("--version", action="version", version=__version__)
@@ -188,6 +212,17 @@ def main(argv=None) -> int:
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
+    s = add("film", cmd_film, "render a custom film script (V2 engine, voice optional)", project=False)
+    s.add_argument("script", help="path to a film.py that defines `film = Film(...)`")
+    s.add_argument("--out"); s.add_argument("--preview", action="store_true", help="half size, 30 fps")
+    s.add_argument("--frames", help="comma list of seconds -> contact sheet PNG instead of a video")
+    s.add_argument("--scale", type=float, default=0.35); s.add_argument("--workers", type=int)
+    s.add_argument("--from", dest="t0", type=float); s.add_argument("--to", dest="t1", type=float)
+    s = add("fonts", cmd_fonts, "list or install optional open-license fonts (e.g. --install inter)", project=False)
+    s.add_argument("--install", choices=["inter"])
+    s = add("brandmark", cmd_brandmark, "export the BURIGMA Motion mark as PNG", project=False)
+    s.add_argument("--out", default="burigma-motion-mark.png"); s.add_argument("--size", type=int, default=512)
+    s.add_argument("--background")
     a = ap.parse_args(argv)
     try:
         return a.fn(a) or 0
