@@ -1,9 +1,10 @@
 """BURIGMA Motion — launch film (V2 demo). 22 s, 1920×1080, 60 fps, no voiceover.
 
-Visual rule: everything is born from, and returns to, the four tiles of the mark
+Visual rule: everything is born from, and returns to, the four-tile motif
 (two squares and two D-bowls on a 2×2 grid). Every scene hands one element to the
 next: dot → tiles → tile field → line → type → cursor → shape → bar → underline →
-iris → cards → frame → chip → mark.
+iris → cards → frame → chip → tiles → logo. The film closes on the official BURIGMA logo
+(docs/media/logo.png, not covered by the MIT license); point LOGO_FILE at your own logo to close on your brand.
 
 Render:  burigma-motion film examples/promo/film.py            (final)
          burigma-motion film examples/promo/film.py --preview  (half size, 30 fps)
@@ -11,6 +12,10 @@ Render:  burigma-motion film examples/promo/film.py            (final)
 """
 
 import math
+import os
+
+import numpy as np
+from PIL import Image, ImageFilter
 
 from burigma_motion.brandmark import ORDER, PALETTE, tile, tile_centers
 from burigma_motion.motion import (GLIDE, PUSH, SETTLE, SNAP, Beat, Film, Linear, Radial, Score, circle, curve,
@@ -409,8 +414,48 @@ def chips(cv, t):
             cv.fill(tile(name, tx, ty, tc * 1.12 * g), LILAC)
 
 
-# ================================================================== 10–11. lock-up and close (16.0–22)
-WORDMARK = "BURIGMA Motion"
+# ================================================================== 10–11. logo lock-up and close (16.0–22)
+# The tiles flash into the official BURIGMA logo, which slides left as the wordmark emerges beside it.
+# To close on your own brand, point LOGO_FILE at your logo and adjust LOGO_CENTER / LOGO_BOX to its artwork.
+LOGO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "media", "logo.png")
+LOGO_CENTER = (605.0, 635.5)     # centre of the B inside the logo image (px)
+LOGO_BOX = 689.0                 # height of the B inside the logo image (px)
+LOGO_ASPECT = 1.09               # width / height of the B
+LOGO_FEATHER = (450.0, 600.0)    # the logo's own black ground dissolves into the background between these radii
+LOGO_RED = "#E0352F"             # the play triangle / glow of the logo
+SILVER = "#E8E9EC"               # the brushed metal of the logo
+BG_LOGO = Radial((960, 540), 1250, [(0, "#0D0D0F"), (1, "#050506")])   # matches the logo's own black ground
+
+
+def _logo_layers(path):
+    """The logo unchanged with a soft edge (its black ground fades into the scene) and a matte of its metal
+    and red parts for the sheen. Returns them with the image width per pixel of B height."""
+    rgb = np.asarray(Image.open(path).convert("RGB"), np.float32) / 255
+    cx, cy = LOGO_CENTER
+    r1 = LOGO_FEATHER[1]
+    box = (int(cx - r1), int(cy - r1), int(cx + r1), int(cy + r1))
+    yy, xx = np.mgrid[box[1]:box[3], box[0]:box[2]]
+    k = np.clip((r1 - np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)) / (r1 - LOGO_FEATHER[0]), 0, 1)
+    k = k * k * (3 - 2 * k)
+    rgb = rgb[box[1]:box[3], box[0]:box[2]]
+    # keep the mark and its dark faces (everything within ~40 px of metal or glow), let the textured ground go
+    near = Image.fromarray(((rgb.max(-1) > 0.25) * 255).astype(np.uint8)).reduce(4)
+    near = near.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.GaussianBlur(8))
+    near = np.asarray(near.resize((rgb.shape[1], rgb.shape[0]), Image.Resampling.BILINEAR), np.float32) / 255
+    k = k * np.clip(near * 1.6, 0, 1)
+    logo = Image.fromarray(np.dstack([rgb * 255, k * 255]).round().astype(np.uint8), "RGBA")
+    ink = np.clip((rgb.max(-1) - 0.30) / 0.20, 0, 1) * k
+    matte = Image.fromarray(np.dstack([np.full(ink.shape + (3,), 255.0), ink * 255]).round().astype(np.uint8),
+                            "RGBA")
+    return logo, matte, 2 * r1 / LOGO_BOX
+
+
+LOGO, LOGO_MATTE, LOGO_SCALE = _logo_layers(LOGO_FILE)
+
+
+def draw_logo(cv, x, y, h, opacity=1.0):
+    """The logo with its B centred on (x, y) and `h` px tall."""
+    cv.image(LOGO, x, y, w=LOGO_SCALE * h, opacity=opacity)
 
 
 def wordmark_geom():
@@ -418,47 +463,59 @@ def wordmark_geom():
     a = typo.advances("BURIGMA", "sans", 104, 760, 10)[-1]
     sp = 34
     b = typo.advances("Motion", "sans", 104, 340, -10)[-1]
-    mark_w = 230
-    total = mark_w + 64 + a + sp + b
-    mx = CX - total / 2 + mark_w / 2
-    tx = mx + mark_w / 2 + 64
-    return mx, tx, a, sp, mark_w
+    gap = 72
+    total = MARK_H * LOGO_ASPECT + gap + a + sp + b
+    mx = CX - total / 2 + MARK_H * LOGO_ASPECT / 2
+    tx = mx + MARK_H * LOGO_ASPECT / 2 + gap
+    return mx, tx, a, sp
 
 
-MX, TX, WA, WSP, MARK_W = wordmark_geom()
+LOCK_H = 330                     # B height when the logo resolves in the centre
+MARK_H = 236                     # B height in the lock-up: the wordmark's cap height is ~1/3 of it, centred on it
+MX, TX, WA, WSP = wordmark_geom()
+
+
+@film.layer(15.7, 22.0, z=-5)
+def logo_ground(cv, t):
+    """The scene settles onto the logo's own black ground as the tiles lock."""
+    cv.fill(rect(0, 0, 1920, 1080), BG_LOGO, opacity=seg(t, 15.7, 16.15, GLIDE))
 
 
 @film.layer(15.95, 22.0)
 def lockup(cv, t):
     lock = 16.0
     slide = seg(t, 16.55, 17.25, GLIDE)
-    size = lerp(300 * (1 + 0.06 * damped(t, lock, 1.8, 5.5)), MARK_W, slide)
+    bump = 1 + 0.06 * damped(t, lock, 1.8, 5.5)
+    h = lerp(LOCK_H * bump, MARK_H, slide)
     mx = lerp(CX, MX, slide)
     fade_end = 1 - seg(t, 21.55, 21.99, GLIDE)
+    # the four tiles flash into the logo
+    swap = seg(t, lock, lock + 0.32, SNAP)
+    if swap < 1:
+        for name, (x, y, c) in tile_centers(CX, CY, 300).items():
+            cv.fill(tile(name, x, y, c * 1.12 * (1 - 0.35 * swap)),
+                    {"TL": PAPER, "TR": AMBER, "BL": CORAL, "BR": LILAC}[name], opacity=1 - swap)
     # flash ring on the lock
     rk = seg(t, lock, lock + 0.7, curve(0.1, 0.6, 0.3, 1))
     if 0 < rk < 1:
-        cv.stroke(circle(CX, CY, lerp(170, 720, rk)), lerp(10, 1, rk), PAPER, opacity=(1 - rk) * 0.8)
-        glow(cv, CX, CY, 700, PAPER, (1 - rk) * 0.9)
+        cv.stroke(circle(CX, CY, lerp(170, 720, rk)), lerp(10, 1, rk), SILVER, opacity=(1 - rk) * 0.8)
+        glow(cv, CX, CY, 700, LOGO_RED, (1 - rk) * 0.9)
     breathe = seg(t, 18.4, 19.0)
-    with cv.layer(glow=(26, 0.35 * (1 - seg(t, lock, lock + 0.6)))):
-        for k, (name, (x, y, c)) in enumerate(tile_centers(mx, CY, size).items()):
-            dx = math.sin(t * 1.7 + k * 1.3) * 3 * breathe
-            dy = math.cos(t * 1.3 + k) * 3 * breathe
-            cv.fill(tile(name, x + dx, y + dy, c), {"TL": PAPER, "TR": AMBER, "BL": CORAL, "BR": LILAC}[name],
-                    opacity=fade_end)
+    if swap > 0:
+        with cv.layer(glow=(26, 0.35 * (1 - seg(t, lock, lock + 0.6))), opacity=fade_end * swap):
+            draw_logo(cv, mx, CY + 3 * math.sin(t * 1.3) * breathe, h * lerp(0.88, 1.0, swap))
     # wordmark emerges from behind the mark
     show = seg(t, 16.75, 17.45, SNAP)
     if show > 0:
-        edge = mx + size / 2 + 24
+        edge = mx + h * LOGO_ASPECT / 2 + 20
 
         def matte(c):
             c.fill(rect(edge, 300, 1920, 480), "#fff")
         with cv.layer(matte=matte, opacity=fade_end):
             off = -260 * (1 - show)
-            cv.text("BURIGMA", TX + off, CY + 38, 104, PAPER, weight=760, tracking=10,
+            cv.text("BURIGMA", TX + off, CY + 38, 104, SILVER, weight=760, tracking=10,
                     fx=lambda i, g: {"dx": -40 * (1 - seg(t, 16.75 + i * 0.03, 17.35 + i * 0.03, SNAP))})
-            cv.text("Motion", TX + WA + WSP + off * 1.25, CY + 38, 104, PAPER, weight=340, tracking=-10,
+            cv.text("Motion", TX + WA + WSP + off * 1.25, CY + 38, 104, SILVER, weight=340, tracking=-10,
                     fx=lambda i, g: {"weight": 340 + 120 * damped(t, 17.25 + i * 0.03, 1.4, 4)})
     # tagline
     words = "Directed in code. Rendered on your machine.".split(" ")
@@ -467,7 +524,7 @@ def lockup(cv, t):
         a = 17.35 + n * 0.07
         k = seg(t, a, a + 0.5, SNAP)
         r = cv.text(wd + " ", x, 750, 38, MUTE, weight=420, measure_only=True)
-        cv.text(wd, x, 750 + 26 * (1 - k), 38, PAPER if n in (2, 5) else MUTE, weight=420, opacity=k * fade_end)
+        cv.text(wd, x, 750 + 26 * (1 - k), 38, LOGO_RED if n in (2, 5) else MUTE, weight=420, opacity=k * fade_end)
         x += r.width
     # sheen across the lock-up
     sk = seg(t, 19.1, 20.1, GLIDE)
@@ -475,8 +532,7 @@ def lockup(cv, t):
         sx = lerp(300, 1700, sk)
 
         def sheen_matte(c):
-            for name, (x_, y_, c_) in tile_centers(mx, CY, size).items():
-                c.fill(tile(name, x_, y_, c_), "#fff")
+            c.image(LOGO_MATTE, mx, CY, w=LOGO_SCALE * h)
             c.text("BURIGMA", TX, CY + 38, 104, "#fff", weight=760, tracking=10)
             c.text("Motion", TX + WA + WSP, CY + 38, 104, "#fff", weight=340, tracking=-10)
         with cv.layer(matte=sheen_matte, blend="add", opacity=0.55):

@@ -35,7 +35,7 @@ the license of any font you configure.
 The BURIGMA name and the BURIGMA logo (`docs/media/logo.png`, also used as `.claude-plugin/icon.png` and in the
 showcase's closing) belong to the project owner. They are **not** licensed under the MIT license: you may refer to
 the project by name, but do not use the logo for your own products, videos or forks. Replace it with your own logo
-(see `LOGO_FILE` in `examples/showcase/film.py`).
+(see `LOGO_FILE` in `examples/showcase/film.py` and `examples/promo/film.py`).
 
 ## Inspiration
 

@@ -104,8 +104,8 @@ def kapanis(cv, t):
 ```
 
 BURIGMA adı ve logosu (`docs/media/logo.png`) MIT lisansına dahil değildir; kendi ürünlerinizde, videolarınızda
-veya fork'larınızda kullanmayın. Showcase filminin kapanışında kendi logonuzu kullanmak için
-`examples/showcase/film.py` içindeki `LOGO_FILE` değerini değiştirin.
+veya fork'larınızda kullanmayın. Örnek filmlerin kapanışında kendi logonuzu kullanmak için
+`examples/showcase/film.py` ve `examples/promo/film.py` içindeki `LOGO_FILE` değerini değiştirin.
 
 **Müşteri markalarını, logoları, görüntüleri ve özel maskotları depoya koymayın.** Git tarafından yok sayılan
 `brands/` ve `private/` klasörlerini ya da depo dışındaki bir klasörü kullanın. Yalnızca kullanım hakkınız olan

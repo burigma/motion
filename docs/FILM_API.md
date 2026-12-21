@@ -114,7 +114,8 @@ images, fonts and footage you have the rights to; keep client material outside t
 ## Four-tile motif
 
 The example films build shapes from a four-tile motif (two squares, two D-bowls). It is a design motif, not
-the official BURIGMA logo (`docs/media/logo.png`). `burigma_motion.brandmark`: `mark(cx, cy, size)`, `tile(name, x, y, c)`, `tile_centers(cx, cy, size)`,
+the official BURIGMA logo (`docs/media/logo.png`), which both example films close on (`LOGO_FILE` swaps it for
+yours). `burigma_motion.brandmark`: `mark(cx, cy, size)`, `tile(name, x, y, c)`, `tile_centers(cx, cy, size)`,
 `PALETTE`. Export: `burigma-motion brandmark --out mark.png`.
 
 ## Performance

@@ -39,6 +39,9 @@ Open-source release preparation. Existing film scripts, `project.json` files and
   logo, which resolves on a black ground matching its own; the wordmark, tagline and shine sweep are set to the
   logo (silver, logo red accents). All earlier scenes and the score are unchanged. The four-tile shape is
   now described as the example films' motif, not as the BURIGMA logo.
+- The 16:9 launch film (`examples/promo/film.py`) also closes on the official logo: the four tiles flash into
+  it on a matching black ground, and the wordmark is set beside it, centred on the B. Earlier scenes and the
+  score are unchanged.
 
 ### Fixed
 - The vertical showcase seeded its particle targets with Python's per-process `hash()`, so those frames changed
