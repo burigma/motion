@@ -123,6 +123,45 @@ def media_duration(path: str | Path) -> float:
     return float(r.stdout.strip())
 
 
+def available_memory_gb() -> float | None:
+    """Free physical memory in GB (Windows, Linux, macOS best effort); None if unknown."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+
+            class MS(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            m = MS()
+            m.dwLength = ctypes.sizeof(MS)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.ullAvailPhys / 1e9
+        if os.path.exists("/proc/meminfo"):
+            for ln in open("/proc/meminfo"):
+                if ln.startswith("MemAvailable:"):
+                    return int(ln.split()[1]) / 1e6
+        r = subprocess.run(["vm_stat"], capture_output=True, text=True)
+        pages = sum(int(x.split()[-1].strip(".")) for x in r.stdout.splitlines() if x.startswith(("Pages free", "Pages inactive")))
+        return pages * 4096 / 1e9
+    except Exception:
+        return None
+
+
+def safe_workers(width: int, height: int, requested: int | None = None, per_mpx_gb: float = 0.55) -> int:
+    """Worker count limited by CPU and by free memory (frames with layers, mattes and motion blur are large)."""
+    if requested:
+        return max(1, requested)
+    n = max(1, min(8, (os.cpu_count() or 2) - 1))
+    free = available_memory_gb()
+    if free:
+        per = max(0.4, width * height / 1e6 * per_mpx_gb)
+        n = max(1, min(n, int((free * 0.7) / per)))
+    return n
+
+
 # ---------------------------------------------------------------- io
 
 def read_json(path: str | Path, default=None):

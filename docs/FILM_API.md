@@ -59,6 +59,31 @@ offset for overshoot/bumps), `stagger(i, n, span)`, `window(t, a, b)`, `Beat(bpm
 `B.bar(2)`), and curves `SNAP` (decisive start, long settle), `GLIDE` (travel), `PUSH` (accelerate away),
 `SETTLE` (fast arrival) or `curve(x1, y1, x2, y2)` for any cubic-bezier.
 
+## Physics
+
+`drop(t, t0, height, g, restitution)` → (lift, velocity, last impact) for gravity falls with bounces;
+`squash(velocity, impact_age)` → (sx, sy) squash & stretch; `impulse(t, t_hit, amount)` collision recoil;
+`ballistic(t, t0, x, y, vx, vy, g)` projectiles. Glyph effects accept `sx`, `sy` and `pivot="baseline"`.
+
+## Fields and organic effects
+
+| Call | Purpose |
+|---|---|
+| `cv.goo(draw, radius, paint)` | metaball / gooey merge of everything `draw(c)` paints |
+| `cv.metamorph(draw_a, draw_b, k, radius, paint, travel=False)` | signed-distance morph between any two drawings (letter → letter, logo → icon); shapes should overlap, or pass `travel=True` |
+| `blob(cx, cy, r, t, seed)` | living organic shape |
+| `splash(cx, cy, r, k, seed)` | paint splash body + droplets |
+| `Particles(...).at(t)` / `cv.dots(xs, ys, rs, paint, alphas=)` | deterministic particle systems, batched drawing |
+| `flow_points`, `sample_inside` | ambient drift; targets inside a shape |
+| `Texture(c0, c1, scale, contrast, fibers)` | procedural paper / stone / ink-wash paint (fills and backgrounds) |
+
+## Camera and 3D
+
+`Persp(rx, ry, rz, center, focal, dolly, pan, z)` — use as `cv.layer(warp=cam)` to project any flat drawing
+(UI, cards, type) in perspective, or `cam.apply(points)` / `cam.path(path)`. `extrude(path, depth)` +
+`draw_mesh(cv, mesh, pos, rot, focal, colors)` render flat-shaded solids. Recipes:
+[skills/burigma-motion/references/techniques.md](../skills/burigma-motion/references/techniques.md).
+
 ## Brand mark
 
 `burigma_motion.brandmark`: `mark(cx, cy, size)`, `tile(name, x, y, c)`, `tile_centers(cx, cy, size)`,
@@ -66,5 +91,8 @@ offset for overshoot/bumps), `stagger(i, n, span)`, `window(t, a, b)`, `Beat(bpm
 
 ## Performance
 
-Typical 1080p frames take 0.3–0.6 s per worker; motion blur multiplies the cost of the frames it covers, so
+Typical 1080p frames take 0.3–0.6 s per worker (metamorphs and large goo fields up to ~1.5 s); motion blur multiplies the cost of the frames it covers, so
 enable it only around fast moves (a callable). Check with `--frames` and `--preview` before the final render.
+
+Rendering is memory-aware and resumable: workers follow free RAM, and re-running the same command after an
+interruption reuses the finished segments in `out/_tmp_<name>/` (as long as `film.py` is unchanged).

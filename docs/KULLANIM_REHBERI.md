@@ -121,3 +121,13 @@ burigma-motion brandmark --out isaret.png                   # marka sembolünü 
   dengelenir; müziği bastırmaz, kaybolmaz.
 - V1 açıklama hattında da seslendirme artık isteğe bağlı: yalnızca `script.txt` verirseniz okuma hızına göre
   zamanlanır (`project.json` → `reading_speed`, saniyede kelime).
+
+### Yeni teknikler (V2.1)
+
+- **Ağırlıklı tipografi:** `drop` (yer çekimi + sekme), `squash` (esneme/basılma), `impulse` (çarpışma tepkisi);
+  harf efektlerinde `sx`, `sy`, `pivot="baseline"`.
+- **Metamorfoz:** `cv.metamorph(a, b, k, …)` iki çizimi (harf → harf, logo → ikon) mesafe alanı üzerinden akıtır.
+- **Organik:** `cv.goo` (metaball), `blob`, `splash` (boya sıçraması), `Particles`, `flow_points`, `Texture` (kâğıt/doku).
+- **Kamera ve 3D:** `Persp` ile her düz katman (arayüz, kart, yazı) perspektifte hareket eder; `extrude` + `draw_mesh` ile 3D katı cisimler.
+- Tarifler: `skills/burigma-motion/references/techniques.md` · Dikey örnek: `examples/showcase/film.py`.
+- V1 hattında altyazı isteğe bağlı: `project.json` → `visual.captions: true` (kelime senkronlu).

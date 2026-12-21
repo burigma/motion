@@ -70,6 +70,41 @@ class Composer:
             w = L.sw * min(1.0, t / max(0.01, self.duration))
             cv.rect(L.sx0, L.sy0 - u * 2.2, L.sx0 + L.sw, L.sy0 - u * 1.6, tone["line"], r=u * 0.3)
             cv.rect(L.sx0, L.sy0 - u * 2.2, L.sx0 + w, L.sy0 - u * 1.6, tone["accent"], r=u * 0.3)
+        if self.overlays.get("captions"):
+            self._captions(cv, t, sc)
         handle = self.ctx.brand.get("handle")
         if self.overlays.get("handle") and handle and sc.type not in ("outro",):
             cv.text(handle, L.sx0, L.sy0 + u * 1.5, self.ctx.fonts.paths["bold"], u * 3.4, tone["muted"], anchor=(0, 0.5))
+
+    def _captions(self, cv: Canvas, t: float, sc):
+        """Optional word-synced captions: up to 5 words around the spoken one, inside the bottom safe area."""
+        words = [w for s in self.specs for w in s.get("words", [])]
+        if not words:
+            return
+        idx = max((i for i, w in enumerate(words) if w["t"] <= t), default=-1)
+        if idx < 0 or t - words[idx]["t"] > 1.5:
+            return
+        a = idx - idx % 5
+        chunk = words[a:a + 5]
+        L, u = self.L, self.ctx.u
+        size = u * 4.6
+        font = self.ctx.fonts.get("bold", size)
+        texts = [w["text"] for w in chunk]
+        widths = [font.getlength(x) for x in texts]
+        gap = font.getlength(" ")
+        total = sum(widths) + gap * (len(texts) - 1)
+        if total > L.sw:
+            size *= L.sw / total
+            font = self.ctx.fonts.get("bold", size)
+            widths = [font.getlength(x) for x in texts]
+            gap = font.getlength(" ")
+            total = sum(widths) + gap * (len(texts) - 1)
+        y = L.sy1 - size * 0.9
+        cv.rect(L.cx - total / 2 - u * 2, y - size * 0.95, L.cx + total / 2 + u * 2, y + size * 0.45, (10, 10, 14),
+                r=u * 1.5, alpha=0.72)
+        x = L.cx - total / 2
+        for i, (txt, w) in enumerate(zip(texts, widths)):
+            on = a + i == idx
+            cv.text(txt, x, y, self.ctx.fonts.paths["bold"], size, sc.tone["accent"] if on else (245, 245, 245),
+                    anchor=(0, 1))
+            x += w + gap

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "burigma-motion"
-version = "2.0.0"
+version = "2.1.0"
 description = "Offline motion design toolkit for coding agents: custom films and animated social videos rendered locally with Python and FFmpeg."
 readme = "README.md"
 license = { text = "MIT" }

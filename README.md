@@ -5,11 +5,15 @@
 BURIGMA Motion is an open-source motion design toolkit for Claude Code and Codex. It has two modes:
 
 - **Film (V2)** — custom, topic-specific motion design: vector shapes and morphs, track mattes and layers,
-  variable-font kinetic typography with per-glyph control, motion blur, grain, and an original score with
-  auto-balanced sound effects. No voiceover needed. See the [launch film](examples/promo/film.py) and the
-  [Film API](docs/FILM_API.md).
+  variable-font kinetic typography with per-glyph physics (gravity, bounce, squash & stretch, collisions),
+  letter-to-letter metamorphosis, goo/metaballs, paint splashes, particles, procedural textures, a perspective
+  camera for UI and cards, extruded 3D solids, motion blur, grain, and an original score with auto-balanced
+  sound effects. No voiceover needed. Examples: the [vertical showcase](examples/showcase/film.py) (9:16, 34 s)
+  and the [launch film](examples/promo/film.py) (16:9, 22 s). Docs: [Film API](docs/FILM_API.md),
+  [technique recipes](skills/burigma-motion/references/techniques.md).
 - **Explainer pipeline (V1)** — short informative social videos from a voiceover *or* just a script: pause
-  trimming, speed-up, word-timed kinetic type, a planned storyboard, a mascot, music and a cover image.
+  trimming, speed-up, word-timed kinetic type, a planned storyboard, optional mascot, captions, music and SFX,
+  and a cover image.
 
 Shared by both:
 
@@ -117,7 +121,8 @@ src/burigma_motion/
   scenes/       hook, statement, stat, list, compare, question, mascot, object3d, outro
   cover.py · pipeline.py · cli.py · doctor.py
 skills/burigma-motion/   agent skill (Claude Code + Codex)
-examples/promo/          V2 launch film (film.py)
+examples/showcase/       V2 vertical showcase (film.py, 1080×1920 @ 60 fps)
+examples/promo/          V2 launch film (film.py, 1920×1080 @ 60 fps)
 examples/demo/           V1 example: script, brand, TTS voice generator
 docs/                    architecture, Turkish guide
 ```

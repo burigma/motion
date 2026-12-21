@@ -24,17 +24,22 @@ For premium type run `burigma-motion fonts --install inter` once (OFL font, down
 | Launch film, promo, logo reveal, brand piece, anything that needs topic-specific animation | **Film** (§2) |
 | Many quick explainers from voice notes or scripts, speed over craft | **Explainer pipeline** (§3) |
 
-A voiceover is optional in both. Films usually have none.
+Voiceover, mascot, captions, music and SFX are all optional in both modes. Films usually have no voice.
 
 ## 2. Film mode — custom motion design
 
-Read [docs/FILM_API.md](../../docs/FILM_API.md) and [docs/MOTION_LANGUAGE.md](../../docs/MOTION_LANGUAGE.md)
-(relative to the toolkit root), and the complete example `examples/promo/film.py`.
+Read [docs/FILM_API.md](../../docs/FILM_API.md), [docs/MOTION_LANGUAGE.md](../../docs/MOTION_LANGUAGE.md) and the
+technique recipes in [references/techniques.md](references/techniques.md): physics type (gravity, bounce, squash
+& stretch, collisions), letter-to-letter metamorphosis, goo/metaballs, blobs, paint splashes, particles,
+procedural textures, perspective camera over flat UI, extruded 3D solids, mattes and music sync.
+Complete examples: `examples/showcase/film.py` (9:16, 34 s) and `examples/promo/film.py` (16:9, 22 s).
 
 1. **Write the film before the shots.** One sentence of what the viewer should understand; then a beat sheet on
    a bar grid (e.g. 120 BPM → 2 s bars): what moves first, what each scene hands to the next, the hardest second.
 2. **Pick one visual rule** from the subject or brand (shapes, palette, type) and develop it in different ways.
-   Do not reuse the example's scenes; invent ones that only this subject could have.
+   Do not reuse the example's scenes; invent ones that only this subject could have. Vary ground, palette and
+   technique between passages; alternate minimal and dense moments. Design each format natively (a 9:16 film
+   stacks and uses the height; never crop a 16:9 composition).
 3. **Continuity:** every scene passes an element to the next (morph, matte, the same object moving on).
    One place to read; regular/medium weight; accent one word.
 4. **Timing:** compact transfers (6–18 frames at 60 fps), `SNAP` entrances, `PUSH` exits, holds long enough
@@ -65,6 +70,8 @@ burigma-motion make <dir>        # mix, MP4 per format, cover PNG
 With a voiceover: pauses are trimmed, speech is sped up (pitch kept) and words are timed to the audio (script
 alignment or local faster-whisper). Without one: `script.txt` alone sets the pace (`reading_speed` words/s).
 Direct the plan: one idea per scene, real numbers only, varied variants/tones, `"locked": true` to keep edits.
+Options in project.json: `visual.mascot`, `visual.captions` (word-synced), `audio.music` (`auto`/`none`/file),
+`audio.sfx`.
 
 ## 4. Rules
 

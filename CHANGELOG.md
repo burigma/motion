@@ -6,6 +6,22 @@ and the project uses [Semantic Versioning](https://semver.org/). The version liv
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-21
+
+### Added
+- Physics for type and objects: `drop` (gravity + bounces), `squash` (squash & stretch), `impulse`, `ballistic`;
+  glyph effects `sx`, `sy`, `pivot="baseline"`.
+- Fields: `cv.goo` (metaballs) and `cv.metamorph` (signed-distance morph between any two drawings, e.g. letters).
+- Organic fx: `blob`, `splash`, `Particles`, `flow_points`, `sample_inside`, procedural `Texture` paints, `cv.dots`.
+- Camera and 3D: `Persp` perspective camera (`cv.layer(warp=…)`), `extrude` + `draw_mesh` flat-shaded solids.
+- Vertical showcase `examples/showcase/film.py` (34 s, 1080×1920, 60 fps, no voiceover).
+- Optional word-synced captions in the explainer pipeline (`visual.captions`).
+- Skill technique recipes (`references/techniques.md`).
+- `cv.metamorph(..., travel=True)` carries a morph between shapes that are far apart.
+- Memory-aware, resumable film rendering: worker count follows free RAM, fewer segments run at once when
+  memory runs low, a crashed pool is retried with half the workers, and an interrupted render keeps its
+  finished ~2 s segments. Resolution, frame rate and quality never change.
+
 ## [2.0.0] - 2026-12-21
 
 ### Added

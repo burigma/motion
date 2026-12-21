@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "burigma-motion",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Offline motion design for coding agents: custom films and animated social videos, rendered locally with Python and FFmpeg.",
   "author": { "name": "burigma" },
   "license": "MIT",

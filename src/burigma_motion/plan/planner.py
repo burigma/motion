@@ -265,7 +265,8 @@ def make_plan(transcript: dict, project: dict, brand: dict, *, seed: int | None 
         "duration": duration, "voice_offset": VOICE_OFFSET, "seed": seed, "enable_3d": use_3d,
         "style": {"pack": pack_name, "motif": pack["motif"], "entrance": pack["entrance"], "emphasis": pack["emphasis"],
                   "case": vis.get("case") or pack["case"], "transition_dur": TRANSITION,
-                  "overlays": {"handle": bool(vis.get("handle", False)), "progress": bool(vis.get("progress", False))}},
+                  "overlays": {"handle": bool(vis.get("handle", False)), "progress": bool(vis.get("progress", False)),
+                               "captions": bool(vis.get("captions", False))}},
         "music": music, "scenes": scenes, "cues": cues,
     }
     return plan

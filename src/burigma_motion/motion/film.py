@@ -15,7 +15,9 @@ Render it with `burigma-motion film path/to/film.py` (or --preview / --frames 1,
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import math
 import os
 import shutil
@@ -28,7 +30,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ..util import MotionError, ff, ffmpeg, video_codec_args
+from ..util import MotionError, ff, ffmpeg, ffprobe, safe_workers, video_codec_args
 from .canvas import Canvas, rgb
 
 
@@ -187,6 +189,71 @@ def _chunk(args):
     return seg
 
 
+SEGMENT_FRAMES = 120   # ~2 s at 60 fps: small units, so an interrupted render loses little
+
+
+def _frames_in(seg: str) -> int:
+    """Number of video frames in a finished segment (0 if missing or unreadable)."""
+    if not os.path.isfile(seg):
+        return 0
+    try:
+        r = subprocess.run([ffprobe(), "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
+                            "stream=nb_read_packets", "-of", "csv=p=0", seg], capture_output=True, text=True, timeout=120)
+        return int(r.stdout.strip() or 0)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return 0
+
+
+def _run_jobs(path: Path, jobs: list, workers: int, low_gb: float = 1.5) -> list[str]:
+    """Render segments with a memory-aware pool.
+
+    Free RAM is checked while rendering: when it drops below `low_gb` fewer segments run at once, and if a
+    worker dies (out of memory) the pool is rebuilt with half the workers and only unfinished segments are
+    redone. Resolution, frame rate and quality never change.
+    """
+    from concurrent.futures import FIRST_COMPLETED, wait
+    from concurrent.futures.process import BrokenProcessPool
+    from ..util import available_memory_gb
+
+    pending = list(range(len(jobs)))
+    done: set[int] = set()
+    limit = workers
+    while pending:
+        running: dict = {}
+        broken = False
+        ex = ProcessPoolExecutor(max_workers=limit, initializer=_init, initargs=(str(path),))
+        try:
+            while pending or running:
+                free = available_memory_gb()
+                if free is not None and free < low_gb and limit > 1 and len(running) >= limit:
+                    limit -= 1
+                    print(f"  low memory ({free:.1f} GB free): {limit} segments at a time")
+                while pending and len(running) < limit:
+                    k = pending.pop(0)
+                    running[ex.submit(_chunk, jobs[k])] = k
+                fin, _ = wait(list(running), timeout=5, return_when=FIRST_COMPLETED)
+                for f in fin:
+                    k = running.pop(f)
+                    try:
+                        f.result()
+                        done.add(k)
+                        print(f"  segment {len(done)}/{len(jobs)}", flush=True)
+                    except BrokenProcessPool:
+                        pending.insert(0, k)
+                        broken = True
+                if broken:
+                    break
+        finally:
+            ex.shutdown(wait=not broken, cancel_futures=True)
+        if broken:
+            pending = sorted(set(pending) | set(running.values()))
+            if limit == 1:
+                raise MotionError("a render worker crashed even with 1 worker (out of memory?)")
+            limit = max(1, limit // 2)
+            print(f"  a worker was killed (memory?); retrying {len(pending)} segments with {limit} workers", flush=True)
+    return [jobs[k][4] for k in range(len(jobs))]
+
+
 def render_film(path: str | Path, out: str | Path | None = None, *, preview: bool = False, workers: int | None = None,
                 t0: float | None = None, t1: float | None = None) -> Path:
     path = Path(path).resolve()
@@ -194,23 +261,35 @@ def render_film(path: str | Path, out: str | Path | None = None, *, preview: boo
     fps = film.fps if not preview else min(30, film.fps)
     scale = 1.0 if not preview else 0.5
     quality = "final" if not preview else "preview"
-    out = Path(out) if out else path.parent / "out" / f"{film.title}{'_preview' if preview else ''}.mp4"
+    out = (Path(out) if out else path.parent / "out" / f"{film.title}{'_preview' if preview else ''}.mp4").resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     build = path.parent / "build"
     a = int((t0 or 0) * fps)
     b = int(math.ceil((film.duration if t1 is None else min(t1, film.duration)) * fps))
     total = max(1, b - a)
-    workers = workers or max(1, min(8, (os.cpu_count() or 2) - 1))
-    n = max(1, min(workers * 3, total // 20 or 1))
-    edges = [a + total * k // n for k in range(n + 1)]
+    workers = safe_workers(int(film.width * scale), int(film.height * scale), workers)
     tmp = out.parent / f"_tmp_{out.stem}"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
-    jobs = [(edges[k], edges[k + 1], scale, fps, str(tmp / f"seg_{k:03d}.mp4"), quality) for k in range(n) if edges[k + 1] > edges[k]]
-    print(f"* film {path.name}: {total} frames {int(film.width * scale)}x{int(film.height * scale)} @ {fps} fps, {workers} workers")
+    # Resumable: finished segments of an interrupted render of the same script/range are kept.
+    key = {"script": hashlib.sha256(path.read_bytes()).hexdigest(), "range": [a, b], "scale": scale, "fps": fps,
+           "quality": quality}
+    manifest = tmp / "render.json"
+    old = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else None
+    if old and old.get("key") == key:
+        edges = old["edges"]
+    else:
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True)
+        n = max(1, math.ceil(total / SEGMENT_FRAMES))
+        edges = [a + total * k // n for k in range(n + 1)]
+        manifest.write_text(json.dumps({"key": key, "edges": edges}), encoding="utf-8")
+    jobs = [(edges[k], edges[k + 1], scale, fps, str(tmp / f"seg_{k:03d}.mp4"), quality)
+            for k in range(len(edges) - 1) if edges[k + 1] > edges[k]]
+    todo = [j for j in jobs if _frames_in(j[4]) != j[1] - j[0]]
+    print(f"* film {path.name}: {total} frames {int(film.width * scale)}x{int(film.height * scale)} @ {fps} fps, {workers} workers"
+          + (f" (resuming: {len(jobs) - len(todo)}/{len(jobs)} segments already done)" if len(todo) < len(jobs) else ""))
     st = time.time()
-    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(str(path),)) as ex:
-        segs = list(ex.map(_chunk, jobs))
+    _run_jobs(path, todo, workers)
+    segs = [j[4] for j in jobs]
     print(f"  frames done in {time.time() - st:.1f}s")
     lst = tmp / "list.txt"
     lst.write_text("".join(f"file '{Path(s).as_posix()}'\n" for s in segs), encoding="utf-8")

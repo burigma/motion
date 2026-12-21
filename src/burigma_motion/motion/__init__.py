@@ -5,7 +5,9 @@
 Exports: Film, Canvas paints (Linear, Radial), geometry (Path, Mat, circle, rrect, half_disc,
 polygon, star, ring, line, bezier, morph, morph_path, trim, point_at, resample), timing
 (seg, keys, damped, stagger, window, Beat, bezier curves SNAP/GLIDE/PUSH/SETTLE), and
-color helpers (rgb, mixc). See docs/FILM_API.md.
+color helpers (rgb, mixc), physics (drop, squash, impulse, ballistic), organic fx (blob, splash,
+Particles, Texture, flow_points, sample_inside), camera (Persp, extrude, draw_mesh) and canvas
+fields (cv.goo, cv.metamorph, cv.dots, layer(warp=…)). See docs/FILM_API.md.
 """
 
 from ..audio.score import Score  # noqa: F401
@@ -16,3 +18,7 @@ from .canvas import Canvas, Linear, Radial, TextRun, mixc, rgb  # noqa: F401
 from .film import Film, film_frames, load_film, render_film  # noqa: F401
 from .geom import (Mat, Path, bezier, circle, ellipse, half_disc, length, line, morph, morph_path,  # noqa: F401
                    point_at, polygon, rect, resample, ring, rrect, star, trim)
+from .camera import Mesh, Persp, draw_mesh, extrude, rot3  # noqa: F401
+from .fx import Particles, Texture, blob, fbm, flow_points, sample_inside, splash  # noqa: F401
+from .physics import ballistic, drop, impulse, squash  # noqa: F401
+from . import typo  # noqa: F401

@@ -82,5 +82,42 @@ class TestVoiceless(unittest.TestCase):
             self.assertTrue(list((d / "p" / "out").glob("*.mp4")))
 
 
+
+class TestV21Techniques(unittest.TestCase):
+    def test_drop_lands_and_bounces(self):
+        from burigma_motion.motion import drop, squash
+        lift, v, hit = drop(10.0, 0.0, 500)
+        self.assertEqual(lift, 0.0)
+        lift, v, hit = drop(0.3, 0.0, 500, g=5200)
+        self.assertIsNone(hit)               # still falling (500 px takes ~0.44 s)
+        lift, v, hit = drop(0.6, 0.0, 500, g=5200)
+        self.assertIsNotNone(hit)            # has touched the floor once by then
+        self.assertLess(v, 0)                # moving up again after the bounce
+        sx, sy = squash(0.0, 0.0)
+        self.assertLess(sy, 1.0)             # squashed right at impact
+
+    def test_metamorph_never_vanishes(self):
+        for k in (0.2, 0.5, 0.8):
+            cv = Canvas(200, 200)          # overlapping shapes
+            cv.metamorph(lambda c: c.fill(rrect(90, 100, 60, 120, 8), "#fff"),
+                         lambda c: c.fill(circle(110, 100, 50), "#fff"), k, 20, "#FF0000")
+            self.assertGreater(cv.buf[..., 3].sum(), 4000, k)
+            cv = Canvas(260, 200)          # far apart: travel=True carries the shape across
+            cv.metamorph(lambda c: c.fill(rrect(50, 100, 60, 120, 8), "#fff"),
+                         lambda c: c.fill(circle(200, 100, 50), "#fff"), k, 20, "#FF0000", travel=True)
+            self.assertGreater(cv.buf[..., 3].sum(), 4000, k)
+
+    def test_perspective_layer_and_mesh(self):
+        from burigma_motion.motion import Persp, draw_mesh, extrude
+        cv = Canvas(300, 300)
+        with cv.layer(warp=Persp(ry=40, center=(150, 150), focal=600)):
+            cv.fill(rrect(150, 150, 160, 100, 10), "#FFFFFF")
+        self.assertGreater(cv.buf[150, 150, 3], 0.9)
+        cv2 = Canvas(300, 300)
+        draw_mesh(cv2, extrude(rrect(0, 0, 100, 100, 10), 40), pos=(150, 150, 0), rot=(20, 30, 0), focal=600,
+                  colors="#FFB23E")
+        self.assertGreater(cv2.buf[150, 150, 3], 0.9)
+
+
 if __name__ == "__main__":
     unittest.main()

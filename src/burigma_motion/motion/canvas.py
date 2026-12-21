@@ -196,7 +196,10 @@ class Canvas:
 
     def _fill_cov(self, r, paint, opacity, blend):
         cov, x0, y0 = r
-        if hasattr(paint, "eval"):
+        if hasattr(paint, "sample"):            # textures: sampled in device pixels
+            h, w = cov.shape
+            self._composite_arr(cov, x0, y0, paint.sample(self, x0, y0, w, h), opacity, blend)
+        elif hasattr(paint, "eval"):
             h, w = cov.shape
             ys, xs = np.mgrid[y0:y0 + h, x0:x0 + w].astype(np.float32) + 0.5
             col = paint.eval(xs, ys, self.m)
@@ -237,6 +240,116 @@ class Canvas:
         if r:
             self._fill_cov(r, paint, opacity, blend)
 
+    # -- batched primitives
+    def dots(self, xs, ys, rs, paint="#FFFFFF", opacity: float = 1.0, alphas=None, blend: str = "normal"):
+        """Many circles in one rasterization (particles, droplets, halftones). Design-space arrays."""
+        xs, ys, rs = (np.atleast_1d(np.asarray(v, float)) for v in (xs, ys, rs))
+        if xs.size == 0:
+            return
+        rs = np.broadcast_to(rs, xs.shape)
+        P = self.m.apply(np.stack([xs, ys], 1))
+        R = rs * self.m.uniform_scale
+        al = np.ones(xs.shape) if alphas is None else np.broadcast_to(np.asarray(alphas, float), xs.shape)
+        keep = (R > 0.05) & (al > 0.003)
+        P, R, al = P[keep], R[keep], al[keep]
+        if len(P) == 0:
+            return
+        b = ((P[:, 0] - R).min() - 2, (P[:, 1] - R).min() - 2, (P[:, 0] + R).max() + 2, (P[:, 1] + R).max() + 2)
+
+        def paint_(d, T, ss, o):
+            ox, oy = o
+            for (x, y), r, a in zip(P, R, al):
+                X, Y, rr = (x - ox) * ss, (y - oy) * ss, max(0.5, r * ss)
+                d.ellipse((X - rr, Y - rr, X + rr, Y + rr), fill=int(255 * min(1, a)))
+
+        rr = self._raster(paint_, b, ss=3)
+        if rr:
+            self._fill_cov(rr, paint, opacity, blend)
+
+    def blit_rgba(self, img: np.ndarray, x0: int, y0: int, opacity: float = 1.0):
+        """Composite a straight-alpha uint8/float RGBA image at device pixel (x0, y0)."""
+        a = img.astype(np.float32)
+        if a.max() > 1.0:
+            a /= 255.0
+        H, W = a.shape[:2]
+        X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(self.W, x0 + W), min(self.H, y0 + H)
+        if X1 <= X0 or Y1 <= Y0:
+            return
+        sub = a[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
+        al = sub[..., 3:4] * opacity
+        dst = self.buf[Y0:Y1, X0:X1]
+        dst[..., :3] = sub[..., :3] * al + dst[..., :3] * (1 - al)
+        dst[..., 3:4] = al + dst[..., 3:4] * (1 - al)
+        self._touch(X0, Y0, X1, Y1)
+
+    # -- fields: goo / metaballs and shape metamorphosis
+    def _alpha_of(self, draw):
+        saved, sd = self.buf, self.dirty
+        self.buf, self.dirty = np.zeros_like(saved), None
+        try:
+            draw(self)
+            return self.buf[..., 3].copy(), self.dirty
+        finally:
+            self.buf, self.dirty = saved, sd
+
+    def _field_fill(self, field, box, paint, opacity, threshold, blend):
+        x0, y0, x1, y1 = box
+        f = field[y0:y1, x0:x1]
+        gy, gx = np.gradient(f)
+        g = np.sqrt(gx * gx + gy * gy) + 1e-4          # field change per pixel → 1 px anti-aliased edge
+        cov = np.clip(0.5 + (f - threshold) / g, 0, 1)
+        self._fill_cov((cov.astype(np.float32), x0, y0), paint, opacity, blend)
+
+    def _grow(self, box, r):
+        g = int(math.ceil(r * 3)) + 2
+        return max(0, box[0] - g), max(0, box[1] - g), min(self.W, box[2] + g), min(self.H, box[3] + g)
+
+    def goo(self, draw, radius: float = 16.0, paint="#FFFFFF", opacity: float = 1.0, threshold: float = 0.5,
+            blend: str = "normal"):
+        """Gooey / metaball look: shapes drawn by draw(cv) melt together where they come close."""
+        a, box = self._alpha_of(draw)
+        if box is None:
+            return
+        r = radius * self.m.uniform_scale
+        box = self._grow(box, r)
+        x0, y0, x1, y1 = box
+        f = np.zeros_like(a)
+        f[y0:y1, x0:x1] = blur_arr(a[y0:y1, x0:x1, None], r)[..., 0]
+        self._field_fill(f, box, paint, opacity, threshold, blend)
+
+    def metamorph(self, draw_a, draw_b, k: float, radius: float = 22.0, paint="#FFFFFF", opacity: float = 1.0,
+                  blend: str = "normal", travel: bool = False):
+        """Organic morph between any two drawings (letters, logos, shapes) through approximate signed
+        distance fields: the outline flows from A to B without either shape vanishing midway.
+        k=0 shows A, k=1 shows B. `radius` adds a little extra melt in the middle of the morph.
+        Shapes should overlap; for shapes far apart pass travel=True (both fields slide toward each other's
+        centroid, so the blob moves from A's place to B's) or move them yourself."""
+        if k <= 0.001 or k >= 0.999:
+            return self.goo(draw_a if k <= 0.001 else draw_b, 0.5, paint, opacity, blend=blend)
+        fa, ba = self._alpha_of(draw_a)
+        fb, bb = self._alpha_of(draw_b)
+        boxes = [b for b in (ba, bb) if b]
+        if not boxes:
+            return
+        sc = self.m.uniform_scale
+        box = self._grow((min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes),
+                          max(b[3] for b in boxes)), 12 * sc)
+        x0, y0, x1, y1 = box
+        sa, sb = _sdf(fa[y0:y1, x0:x1], sc), _sdf(fb[y0:y1, x0:x1], sc)
+        if travel:
+            ca, cb = _centroid(fa[y0:y1, x0:x1]), _centroid(fb[y0:y1, x0:x1])
+            if ca and cb:
+                dx, dy = cb[0] - ca[0], cb[1] - ca[1]
+                sa = _shift(sa, dx * k, dy * k)
+                sb = _shift(sb, -dx * (1 - k), -dy * (1 - k))
+        m = sa * (1 - k) + sb * k
+        melt = radius * sc * math.sin(math.pi * k) * 0.35
+        if melt > 0.6:
+            m = blur_arr(m[..., None], melt)[..., 0]
+        f = np.zeros_like(fa)
+        f[y0:y1, x0:x1] = m
+        self._field_fill(f, box, paint, opacity, 0.0, blend)
+
     # -- text
     def text(self, s: str, x: float, y: float, size: float, paint="#FFFFFF", *, family="sans", weight=400,
              align="left", tracking=0.0, opacity: float = 1.0, fx=None, blend="normal", measure_only=False) -> TextRun:
@@ -267,44 +380,66 @@ class Canvas:
         return run
 
     def _glyphs(self, items, family, size, weight, cap, paint, blend):
+        """Per-glyph rasterization. Effects: dx, dy, scale, sx, sy (squash/stretch), rot,
+        pivot ("center" or "baseline"), opacity, weight."""
         M = self.m
         ds = M.uniform_scale
         rot0 = M.rotation
         placed = []
         for g, e, op in items:
             k = e.get("scale", 1.0)
-            if k <= 0.01:
+            sx, sy = e.get("sx", 1.0), e.get("sy", 1.0)
+            if k <= 0.01 or sx <= 0.01 or sy <= 0.01:
                 continue
-            cx, cy = g.x + g.w / 2 + e.get("dx", 0.0), g.baseline - cap / 2 + e.get("dy", 0.0)
-            dc = M.apply(np.array([[cx, cy]]))[0]
-            placed.append((g, dc, k, e.get("rot", 0.0) + rot0, op, e.get("weight", weight)))
+            rot = e.get("rot", 0.0)
+            ccx, ccy = g.x + g.w / 2 + e.get("dx", 0.0), g.baseline - cap / 2 + e.get("dy", 0.0)
+            if e.get("pivot") == "baseline":   # scale/rotate around the foot of the glyph
+                px, py = ccx, g.baseline + e.get("dy", 0.0)
+                a = math.radians(rot)
+                ox, oy = (ccx - px) * sx * k, (ccy - py) * sy * k
+                ccx = px + ox * math.cos(a) - oy * math.sin(a)
+                ccy = py + ox * math.sin(a) + oy * math.cos(a)
+                k_ = 1.0
+            else:
+                k_ = k
+            dc = M.apply(np.array([[ccx, ccy]]))[0]
+            placed.append((g, dc, k if e.get("pivot") == "baseline" else k_, rot + rot0, op, e.get("weight", weight), sx, sy))
         if not placed:
             return
-        pad = size * ds * 1.6
+        kmax = max(p[2] * max(p[6], p[7]) for p in placed)
+        pad = size * ds * 1.7 * kmax
         xs_ = [p[1][0] for p in placed]
         ys_ = [p[1][1] for p in placed]
-        kmax = max(p[2] for p in placed)
-        b = (min(xs_) - pad * kmax, min(ys_) - pad * kmax, max(xs_) + pad * kmax, max(ys_) + pad * kmax)
+        b = (min(xs_) - pad, min(ys_) - pad, max(xs_) + pad, max(ys_) + pad)
 
         def paint_(d, T, ss, o):
             ox, oy = o
-            for g, dc, k, rot, op, wt in placed:
+            for g, dc, k, rot, op, wt, sx, sy in placed:
                 fs = size * ds * k * ss
                 f = typo.font(family, fs, wt)
                 fill = int(round(255 * min(1.0, op)))
                 gx, gy = (dc[0] - ox) * ss, (dc[1] - oy) * ss
                 capd = cap * ds * k * ss
-                if abs(rot) < 0.05:
-                    w = f.getlength(g.ch)
+                w = f.getlength(g.ch)
+                if abs(rot) < 0.05 and abs(sx - 1) < 1e-3 and abs(sy - 1) < 1e-3:
                     d.text((gx - w / 2, gy + capd / 2), g.ch, font=f, fill=fill, anchor="ls")
-                else:
-                    w = f.getlength(g.ch)
-                    side = int(fs * 2) + 4
-                    tile = Image.new("L", (side, side), 0)
-                    ImageDraw.Draw(tile).text((side / 2 - w / 2, side / 2 + capd / 2), g.ch, font=f, fill=fill, anchor="ls")
-                    tile = tile.rotate(-rot, resample=BICUBIC)
-                    d._image.paste(255, (int(gx - side / 2), int(gy - side / 2)), tile) if False else \
-                        _max_paste(d._image, tile, int(round(gx - side / 2)), int(round(gy - side / 2)))
+                    continue
+                side = int(fs * 2) + 4
+                tile = Image.new("L", (side, side), 0)
+                ImageDraw.Draw(tile).text((side / 2 - w / 2, side / 2 + capd / 2), g.ch, font=f, fill=fill, anchor="ls")
+                a = math.radians(rot)
+                ca, sa = math.cos(a), math.sin(a)
+                A = np.array([[ca * sx, -sa * sy], [sa * sx, ca * sy]])
+                if abs(np.linalg.det(A)) < 1e-6:
+                    continue
+                inv = np.linalg.inv(A)
+                out = int(side * max(sx, sy) * 1.2) + 4
+                oc, ic = out / 2, side / 2
+                c0 = ic - inv[0, 0] * oc - inv[0, 1] * oc
+                c1 = ic - inv[1, 0] * oc - inv[1, 1] * oc
+                warped = tile.transform((out, out), Image.Transform.AFFINE,
+                                        (inv[0, 0], inv[0, 1], c0, inv[1, 0], inv[1, 1], c1), resample=BICUBIC)
+                _max_paste(d._image, warped, int(round(gx - out / 2)), int(round(gy - out / 2)))
 
         r = self._raster(paint_, b, ss=3)
         if r:
@@ -313,7 +448,7 @@ class Canvas:
     # -- layers & mattes
     @contextmanager
     def layer(self, opacity: float = 1.0, blend: str = "normal", matte=None, invert: bool = False,
-              blur: float = 0.0, glow: tuple | None = None):
+              blur: float = 0.0, glow: tuple | None = None, warp=None):
         """Draw into an offscreen layer, then composite it.
         matte: callable(canvas) that draws the matte shapes; its alpha masks the layer (track matte).
         glow: (radius, strength) adds a blurred, additive copy (bloom)."""
@@ -324,8 +459,44 @@ class Canvas:
         finally:
             lay_full, box = self.buf, self.dirty
             self.buf, self.dirty = saved, saved_dirty
+            if box is not None and warp is not None:
+                lay_full, box = self._warp(lay_full, box, warp)
             if box is not None:
                 self._merge_layer(lay_full, box, opacity, blend, matte, invert, blur, glow)
+
+    def _warp(self, lay, box, persp):
+        """Project a flat layer through a perspective camera (Persp); bilinear resampling."""
+        S = self._m[0].m
+        H = S @ persp.homography() @ np.linalg.inv(S)
+        if abs(np.linalg.det(H)) < 1e-9 * max(1.0, abs(H[2, 2]) ** 3):
+            return lay, None          # plane seen exactly edge-on: nothing visible
+        x0, y0, x1, y1 = box
+        corners = np.array([[x0, y0, 1], [x1, y0, 1], [x1, y1, 1], [x0, y1, 1]], float) @ H.T
+        if np.any(corners[:, 2] <= 1e-6):
+            return lay, None
+        c = corners[:, :2] / corners[:, 2:3]
+        X0, Y0 = max(0, int(c[:, 0].min()) - 1), max(0, int(c[:, 1].min()) - 1)
+        X1, Y1 = min(self.W, int(c[:, 0].max()) + 2), min(self.H, int(c[:, 1].max()) + 2)
+        if X1 <= X0 or Y1 <= Y0:
+            return lay, None
+        try:
+            Hi = np.linalg.inv(H)
+        except np.linalg.LinAlgError:
+            return lay, None
+        ys, xs = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+        den = Hi[2, 0] * xs + Hi[2, 1] * ys + Hi[2, 2]
+        sx = (Hi[0, 0] * xs + Hi[0, 1] * ys + Hi[0, 2]) / den
+        sy = (Hi[1, 0] * xs + Hi[1, 1] * ys + Hi[1, 2]) / den
+        ix, iy = np.floor(sx).astype(np.int32), np.floor(sy).astype(np.int32)
+        fx, fy = (sx - ix)[..., None], (sy - iy)[..., None]
+        valid = (ix >= 0) & (iy >= 0) & (ix < self.W - 1) & (iy < self.H - 1)
+        ix, iy = np.clip(ix, 0, self.W - 2), np.clip(iy, 0, self.H - 2)
+        a = lay[iy, ix] * (1 - fx) * (1 - fy) + lay[iy, ix + 1] * fx * (1 - fy) + \
+            lay[iy + 1, ix] * (1 - fx) * fy + lay[iy + 1, ix + 1] * fx * fy
+        a *= valid[..., None]
+        out = np.zeros_like(lay)
+        out[Y0:Y1, X0:X1] = a
+        return out, (X0, Y0, X1, Y1)
 
     def _merge_layer(self, lay_full, box, opacity, blend, matte, invert, blur, glow):
         sc = self.m.uniform_scale
@@ -363,8 +534,12 @@ class Canvas:
 
     def background(self, paint):
         """Fill the whole frame (under everything already drawn). Static paints are cached."""
-        key = (id(paint), self.W, self.H) if hasattr(paint, "eval") else None
+        key = (id(paint), self.W, self.H) if (hasattr(paint, "eval") or hasattr(paint, "sample")) else None
         if key and key in _BG:
+            col = _BG[key]
+        elif key and hasattr(paint, "sample"):
+            col = _BG[key] = paint.sample(self, 0, 0, self.W, self.H).astype(np.float32)
+        elif key and key in _BG:
             col = _BG[key]
         elif key:
             ys, xs = np.mgrid[0:self.H, 0:self.W].astype(np.float32) + 0.5
@@ -394,6 +569,46 @@ def _max_paste(dst: Image.Image, tile: Image.Image, x: int, y: int):
         return
     t = tile.crop((x0 - x, y0 - y, x1 - x, y1 - y))
     dst.paste(ImageChops.lighter(dst.crop((x0, y0, x1, y1)), t), (x0, y0))
+
+
+def _chamfer(mask: np.ndarray, cap: float) -> np.ndarray:
+    """Distance (px, 8-neighbour chamfer ≈ Euclidean) from every pixel to the nearest True pixel, capped."""
+    d = np.where(mask, 0.0, cap).astype(np.float32)
+    for _ in range(int(cap) + 1):
+        p = np.pad(d, 1, mode="constant", constant_values=cap)
+        n = np.minimum.reduce([p[:-2, 1:-1] + 1, p[2:, 1:-1] + 1, p[1:-1, :-2] + 1, p[1:-1, 2:] + 1,
+                               p[:-2, :-2] + 1.4142, p[:-2, 2:] + 1.4142, p[2:, :-2] + 1.4142, p[2:, 2:] + 1.4142])
+        nd = np.minimum(d, n)
+        if np.array_equal(nd, d):
+            break
+        d = nd
+    return d
+
+
+def _centroid(a: np.ndarray):
+    s = float(a.sum())
+    if s <= 1e-6:
+        return None
+    ys, xs = np.indices(a.shape)
+    return float((xs * a).sum() / s), float((ys * a).sum() / s)
+
+
+def _shift(f: np.ndarray, dx: float, dy: float) -> np.ndarray:
+    """Translate a distance field by whole pixels; uncovered area becomes 'far outside'."""
+    ix, iy = int(round(dx)), int(round(dy))
+    out = np.full_like(f, float(f.max()))
+    H, W = f.shape
+    if abs(ix) >= W or abs(iy) >= H:
+        return out
+    out[max(0, iy):H + min(0, iy), max(0, ix):W + min(0, ix)] = f[max(0, -iy):H - max(0, iy), max(0, -ix):W - max(0, ix)]
+    return out
+
+
+def _sdf(a: np.ndarray, scale: float = 1.0) -> np.ndarray:
+    """Signed distance in px (+ inside) from a coverage mask, with sub-pixel edge from coverage."""
+    cap = float(max(6.0, min(56.0, 48.0 * scale)))
+    inside = a >= 0.5
+    return _chamfer(~inside, cap) - _chamfer(inside, cap) + (a - 0.5)
 
 
 def _box(a: np.ndarray, r: int, axis: int) -> np.ndarray:

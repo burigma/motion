@@ -29,7 +29,8 @@ DEFAULT_PROJECT = {
     "transcribe": "auto",
     "whisper_model": "small",
     "audio": {"music": "auto", "sfx": True, "music_gain_db": -6, "target_lufs": -14},
-    "visual": {"mascot": True, "enable_3d": True, "style": None, "seed": None, "case": None, "progress": False},
+    "visual": {"mascot": True, "enable_3d": True, "captions": False, "style": None, "seed": None, "case": None,
+               "progress": False},
     "cover": {"title": None, "formats": None},
 }
 
