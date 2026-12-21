@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/media/logo.png" alt="BURIGMA logo" width="160"></p>
+
 # BURIGMA Motion
 
 **Motion design written in code by your coding agent, rendered on your machine.**
@@ -170,7 +172,7 @@ quality never change. For quick checks use `--frames` (PNG contact sheet), `--pr
 | `catalog` | scene types, variants, styles, transitions, SFX and poses as JSON |
 | `demo` | build the example explainer end to end |
 | `fonts [--install inter]` | list or install optional open-license fonts |
-| `brandmark [--out file.png]` | export the BURIGMA Motion mark |
+| `brandmark [--out file.png]` | export the four-tile motif used by the example films (not the official logo) |
 
 ## Project layout
 
@@ -210,4 +212,5 @@ More: [Türkçe kullanım rehberi](docs/KULLANIM_REHBERI.md) · [Third-party not
 
 ## License
 
-MIT, see [LICENSE](LICENSE). FFmpeg is used as an external program and is not distributed with this project.
+MIT, see [LICENSE](LICENSE). The BURIGMA name and logo are not covered by the MIT license; see the
+[trademark note](THIRD_PARTY_NOTICES.md#trademark). FFmpeg is used as an external program and is not distributed with this project.

@@ -19,7 +19,8 @@ Open-source release preparation. Existing film scripts, `project.json` files and
 - GitHub Actions test matrix: Windows, macOS and Ubuntu with Python 3.10 and 3.13.
 - Example prompts for product launches, kinetic typography, education, ads and voiceover content
   (`docs/PROMPTS.md`, Turkish versions in the guide).
-- Plugin icon (`.claude-plugin/icon.png`, the BURIGMA Motion mark) and README showcase frames (`docs/media/`).
+- The official BURIGMA logo (`docs/media/logo.png`; not MIT-licensed, see the trademark note) as plugin icon,
+  README header and the showcase's brand closing. README showcase frames and social preview (`docs/media/`).
 - Tests for the new paths: optimized compositing and distance fields against the reference math, `cv.image`,
   apostrophes in paths, and an explainer with every optional part switched off.
 
@@ -33,6 +34,11 @@ Open-source release preparation. Existing film scripts, `project.json` files and
   performance, troubleshooting.
 - The skill explains how to install the toolkit from a plugin folder, how to use the user's own brand assets,
   and that doc links are relative to the toolkit root.
+
+- The vertical showcase closes on the official logo: the particles turn silver and red and gather into the
+  logo, which resolves on a black ground matching its own; the wordmark, tagline and shine sweep are set to the
+  logo (silver, logo red accents). All earlier scenes and the score are unchanged. The four-tile shape is
+  now described as the example films' motif, not as the BURIGMA logo.
 
 ### Fixed
 - The vertical showcase seeded its particle targets with Python's per-process `hash()`, so those frames changed

@@ -220,7 +220,7 @@ def main(argv=None) -> int:
     s.add_argument("--from", dest="t0", type=float); s.add_argument("--to", dest="t1", type=float)
     s = add("fonts", cmd_fonts, "list or install optional open-license fonts (e.g. --install inter)", project=False)
     s.add_argument("--install", choices=["inter"])
-    s = add("brandmark", cmd_brandmark, "export the BURIGMA Motion mark as PNG", project=False)
+    s = add("brandmark", cmd_brandmark, "export the four-tile motif of the example films as PNG", project=False)
     s.add_argument("--out", default="burigma-motion-mark.png"); s.add_argument("--size", type=int, default=512)
     s.add_argument("--background")
     a = ap.parse_args(argv)

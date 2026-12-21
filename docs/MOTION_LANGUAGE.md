@@ -20,7 +20,7 @@ Motion films follow. These are principles, not copied designs.
 
 ## BURIGMA Motion visual rule
 
-Everything is built from the four tiles of the mark — two squares and two D-bowls on a 2×2 grid — in ink, paper,
+Everything is built from the four tiles of the motif — two squares and two D-bowls on a 2×2 grid — in ink, paper,
 coral, amber and lilac. Films open from a single tile or dot, develop the rule in different ways (fields,
 morphs, frames, chips) and return to the mark at the end.
 

@@ -10,16 +10,17 @@ transformations rather than cuts:
   16–20  TYPE WALL   lilac · marquee rows, beat-synced stretch, letters colliding
   20–24  DEPTH       night gradient · extruded 3D tiles orbit and assemble · flatten to 2D
   24–28  FORMATS     amber texture · a 3D carousel of format cards with masked reveals
-  28–30  PARTICLES   ink · hundreds of particles burst, swirl and become the mark
+  28–30  PARTICLES   ink · hundreds of particles burst, swirl and become the official BURIGMA logo
   30–34  LOCK-UP     the wordmark drops and bounces into place · tagline · sheen
 
 Render:  burigma-motion film examples/showcase/film.py [--frames …] [--preview]
 """
 
 import math
-import zlib
+import os
 
 import numpy as np
+from PIL import Image, ImageFilter
 
 from burigma_motion.brandmark import PALETTE, tile, tile_centers
 from burigma_motion.motion import (GLIDE, PUSH, SETTLE, SNAP, Film, Linear, Mat, Path, Persp, Radial, Score, Texture,
@@ -37,6 +38,7 @@ T_AMBER = Texture("#FFB23E", "#F5A02A", scale=4, contrast=0.2, fibers=0.12, seed
 G_INK = Radial((540, 820), 1500, [(0, "#191C2A"), (0.6, "#0E1017"), (1, "#07080C")])
 G_LILAC = Linear((0, 0), (0, 1920), [(0, "#A595FF"), (1, "#8270F2")])
 G_NIGHT = Radial((540, 900), 1400, [(0, "#2A2550"), (0.55, "#141530"), (1, "#08080F")])
+G_LOGO = Radial((540, 700), 1500, [(0, "#0D0D0F"), (1, "#050506")])   # matches the logo's own black ground
 
 
 def background(t):
@@ -52,7 +54,7 @@ def background(t):
         return G_NIGHT
     if t < 28.0:
         return T_AMBER
-    return G_INK
+    return G_LOGO
 
 
 def blur_windows(t):
@@ -427,14 +429,62 @@ def scene_formats(cv, t):
     cv.text("One film. Every format.", CX, 360 + 20 * (1 - cap), 58, INK, weight=600, align="center", opacity=cap)
 
 
-# ===================================================================== 8. PARTICLES → MARK (27.7–30.3)
-MARK_Y = 820
-MARK_S = 340
-TARGETS = {}
-for n, (x, y, c) in tile_centers(CX, MARK_Y, MARK_S).items():
-    TARGETS[n] = sample_inside(tile(n, x, y, c), 90, seed=zlib.crc32(n.encode()) % 1000)  # stable across processes
+# ===================================================================== 8. PARTICLES → LOGO (27.7–30.3)
+# The brand closing uses the official BURIGMA logo (docs/media/logo.png, not covered by the MIT license).
+# To close on your own brand, point LOGO_FILE at your logo and adjust LOGO_CENTER / LOGO_BOX to its artwork.
+LOGO_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "media", "logo.png")
+LOGO_CENTER = (605.0, 635.5)     # centre of the B inside the logo image (px)
+LOGO_BOX = 689.0                 # height of the B inside the logo image (px)
+LOGO_FEATHER = (450.0, 600.0)    # the logo's own black ground dissolves into the background between these radii
+LOGO_H = 440                     # on-screen height of the B (design px)
+MARK_Y = 700                     # on-screen centre of the B
+LOGO_RED = "#E0352F"             # the play triangle / glow of the logo
+SILVER = "#E8E9EC"               # the brushed metal of the logo
+
+
+def _logo_layers(path):
+    """The logo unchanged, with a soft edge (its black ground fades into the scene), plus a matte of
+    its metal and red parts for the shine sweep, and particle targets sampled from the artwork."""
+    im = Image.open(path).convert("RGB")
+    a = np.asarray(im, np.float32) / 255
+    cx, cy = LOGO_CENTER
+    r1 = LOGO_FEATHER[1]
+    box = (int(cx - r1), int(cy - r1), int(cx + r1), int(cy + r1))
+    yy, xx = np.mgrid[box[1]:box[3], box[0]:box[2]]
+    k = np.clip((r1 - np.hypot(xx + 0.5 - cx, yy + 0.5 - cy)) / (r1 - LOGO_FEATHER[0]), 0, 1)
+    k = k * k * (3 - 2 * k)
+    rgb = a[box[1]:box[3], box[0]:box[2]]
+    # keep the mark and its dark faces (everything within ~40 px of metal or glow), let the textured ground go
+    near = Image.fromarray(((rgb.max(-1) > 0.25) * 255).astype(np.uint8)).reduce(4)
+    near = near.filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.GaussianBlur(8))
+    near = np.asarray(near.resize((rgb.shape[1], rgb.shape[0]), Image.Resampling.BILINEAR), np.float32) / 255
+    k = k * np.clip(near * 1.6, 0, 1)
+    logo = Image.fromarray(np.dstack([rgb * 255, k * 255]).round().astype(np.uint8), "RGBA")
+    mx = rgb.max(-1)
+    ink = np.clip((mx - 0.30) / 0.20, 0, 1) * k
+    matte = Image.fromarray(np.dstack([np.full(mx.shape + (3,), 255.0), ink * 255]).round().astype(np.uint8), "RGBA")
+    red = (rgb[..., 0] > 0.35) & (rgb[..., 0] > 1.8 * rgb[..., 1])
+    metal = (mx > 0.45) & ~red
+    sc = LOGO_H / LOGO_BOX
+    r = np.random.default_rng(11)
+
+    def pick(mask, n):
+        ys, xs = np.nonzero(mask)
+        i = r.choice(len(xs), n, replace=len(xs) < n)
+        return np.stack([CX + (xs[i] + box[0] - cx) * sc, MARK_Y + (ys[i] + box[1] - cy) * sc], 1)
+    targets = {"TL": pick(metal & (mx > 0.70), 90), "TR": pick(metal & (mx > 0.55) & (mx <= 0.70), 90),
+               "BR": pick(metal & (mx <= 0.55), 90), "BL": pick(red, 90)}
+    return logo, matte, targets, 2 * r1 * sc
+
+
+LOGO, LOGO_MATTE, TARGETS, LOGO_W = _logo_layers(LOGO_FILE)
+TARGET_COL = {"TL": "#EDEEF0", "TR": "#C3C5CA", "BR": "#9A9CA3", "BL": LOGO_RED}
 P_START = np.random.default_rng(5).normal(0, 1, (360, 2)) * np.array([260, 320]) + np.array([CX, CY - 60])
 P_VEL = np.random.default_rng(6).normal(0, 1, (360, 2)) * 900
+
+
+def draw_logo(cv, scale=1.0, opacity=1.0, dy=0.0):
+    cv.image(LOGO, CX, MARK_Y + dy, w=LOGO_W * scale, opacity=opacity)
 
 
 @film.layer(27.7, 30.4)
@@ -443,22 +493,23 @@ def scene_particles(cv, t):
     solid = seg(t, 29.55, 30.0, SETTLE)
     u = max(0.0, t - 27.75)
     k = (1 - math.exp(-2.6 * u)) / 2.6
+    if solid > 0:                    # the logo resolves under the arriving particles
+        draw_logo(cv, lerp(0.92, 1.0, solid), solid)
     for j, n in enumerate(("TL", "TR", "BL", "BR")):
         sl = slice(j * 90, j * 90 + 90)
         sx = P_START[sl, 0] + P_VEL[sl, 0] * k + np.sin(t * 2 + np.arange(90)) * 40
         sy = P_START[sl, 1] + P_VEL[sl, 1] * k + np.cos(t * 1.7 + np.arange(90)) * 40
         tx, ty = TARGETS[n][:, 0], TARGETS[n][:, 1]
         xs, ys = sx + (tx - sx) * form, sy + (ty - sy) * form
-        cv.dots(xs, ys, 7 - 2 * form + 2 * np.sin(np.arange(90)), TILE_COL[n], opacity=1 - solid * 0.9)
-        if solid > 0:
-            x, y, c = tile_centers(CX, MARK_Y, MARK_S)[n]
-            cv.fill(tile(n, x, y, c * lerp(0.8, 1.0, solid)), TILE_COL[n], opacity=solid)
+        cv.dots(xs, ys, 7 - 2 * form + 2 * np.sin(np.arange(90)), mixc(TILE_COL[n], TARGET_COL[n], form),
+                opacity=1 - solid * 0.9)
 
 
 # ===================================================================== 9. LOCK-UP (29.9–34)
 LOCK = 30.0
 WM = "BURIGMA"
 WM_X = glyph_pos(WM, 150, 780, -10)
+WM_BASE = 1180                   # wordmark baseline: one B-height below the logo, centred on it
 
 
 @film.layer(29.9, 34.0)
@@ -466,23 +517,21 @@ def scene_lockup(cv, t):
     end = 1 - seg(t, 33.55, 33.98, GLIDE)
     rk = seg(t, LOCK, LOCK + 0.75, curve(0.1, 0.6, 0.3, 1))
     if 0 < rk < 1:
-        cv.stroke(circle(CX, MARK_Y, lerp(200, 900, rk)), lerp(10, 1, rk), PAPER, opacity=(1 - rk) * 0.8)
-        glow(cv, CX, MARK_Y, 800, PAPER, (1 - rk))
+        cv.stroke(circle(CX, MARK_Y, lerp(200, 900, rk)), lerp(10, 1, rk), SILVER, opacity=(1 - rk) * 0.8)
+        glow(cv, CX, MARK_Y, 800, LOGO_RED, (1 - rk))
     bump = 1 + 0.07 * damped(t, LOCK, 1.8, 5.5)
     breathe = seg(t, 31.5, 32.2)
     with cv.layer(glow=(30, 0.3 * (1 - seg(t, LOCK, LOCK + 0.6))), opacity=end):
-        for j, (n, (x, y, c)) in enumerate(tile_centers(CX, MARK_Y, MARK_S * bump).items()):
-            cv.fill(tile(n, x + 4 * math.sin(t * 1.6 + j) * breathe, y + 4 * math.cos(t * 1.2 + j) * breathe, c),
-                    TILE_COL[n])
-    base = 1330
+        draw_logo(cv, bump, dy=4 * math.sin(t * 1.4) * breathe)
+    base = WM_BASE
 
     def fx(i, g):   # the wordmark drops letter by letter, like the opening
         lift, v, hit = drop(t, 30.35 + i * 0.07, 260, g=6200, restitution=0.32)
         sx, sy = squash(v, None if hit is None else t - hit)
         return {"dy": -lift, "sx": sx, "sy": sy, "pivot": "baseline", "opacity": 1.0 if t > 30.35 + i * 0.07 else 0}
-    cv.text(WM, CX, base, 150, PAPER, weight=780, align="center", tracking=-10, fx=fx, opacity=end)
+    cv.text(WM, CX, base, 150, SILVER, weight=780, align="center", tracking=-10, fx=fx, opacity=end)
     mo = seg(t, 31.2, 31.7, SNAP)
-    cv.text("Motion", CX, base + 150 + 40 * (1 - mo), 120, PAPER, weight=330, align="center", tracking=-10,
+    cv.text("Motion", CX, base + 150 + 40 * (1 - mo), 120, SILVER, weight=330, align="center", tracking=-10,
             opacity=mo * end, fx=lambda i, g: {"weight": 330 + 200 * damped(t, 31.5 + i * 0.04, 1.6, 4)})
     words = "Design in code. Render anywhere.".split(" ")
     run = cv.text(" ".join(words), CX, 0, 44, MUTE, weight=450, align="center", measure_only=True)
@@ -490,19 +539,18 @@ def scene_lockup(cv, t):
     for n, wd in enumerate(words):
         k = seg(t, 31.9 + n * 0.08, 32.4 + n * 0.08, SNAP)
         r = cv.text(wd + " ", x, 0, 44, MUTE, weight=450, measure_only=True)
-        cv.text(wd, x, 1640 + 24 * (1 - k), 44, CORAL if n in (2, 4) else MUTE, weight=450, opacity=k * end)
+        cv.text(wd, x, base + 300 + 24 * (1 - k), 44, LOGO_RED if n in (2, 4) else MUTE, weight=450, opacity=k * end)
         x += r.width
     sk = seg(t, 32.6, 33.4, GLIDE)
     if 0 < sk < 1:
         sx = lerp(-200, 1300, sk)
 
         def matte(c):
-            for n, (x_, y_, c_) in tile_centers(CX, MARK_Y, MARK_S).items():
-                c.fill(tile(n, x_, y_, c_), "#fff")
+            c.image(LOGO_MATTE, CX, MARK_Y, w=LOGO_W)
             c.text(WM, CX, base, 150, "#fff", weight=780, align="center", tracking=-10)
         with cv.layer(matte=matte, blend="add", opacity=0.5):
-            cv.fill(rect(sx - 140, 500, 280, 900), Linear((sx - 140, 0), (sx + 140, 0),
-                                                         [(0, "#000000"), (0.5, "#FFFFFF"), (1, "#000000")]))
+            cv.fill(rect(sx - 140, MARK_Y - 300, 280, base - MARK_Y + 360),
+                    Linear((sx - 140, 0), (sx + 140, 0), [(0, "#000000"), (0.5, "#FFFFFF"), (1, "#000000")]))
 
 
 # ===================================================================== sound

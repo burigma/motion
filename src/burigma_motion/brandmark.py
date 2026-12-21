@@ -1,4 +1,6 @@
-"""The BURIGMA Motion mark: a modular "B" built from four tiles on a 2×2 grid.
+"""The four-tile motif of the example films: a modular "B" built from four tiles on a 2×2 grid.
+
+This is a design motif, not the official BURIGMA logo (docs/media/logo.png).
 
     ┌────┐ ╭───╮      TL  paper  – square, top-left corner fully rounded
     │ TL │ │TR  )     TR  amber  – "D" bowl

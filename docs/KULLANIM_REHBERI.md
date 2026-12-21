@@ -103,6 +103,10 @@ def kapanis(cv, t):
             align="center", opacity=k)
 ```
 
+BURIGMA adı ve logosu (`docs/media/logo.png`) MIT lisansına dahil değildir; kendi ürünlerinizde, videolarınızda
+veya fork'larınızda kullanmayın. Showcase filminin kapanışında kendi logonuzu kullanmak için
+`examples/showcase/film.py` içindeki `LOGO_FILE` değerini değiştirin.
+
 **Müşteri markalarını, logoları, görüntüleri ve özel maskotları depoya koymayın.** Git tarafından yok sayılan
 `brands/` ve `private/` klasörlerini ya da depo dışındaki bir klasörü kullanın. Yalnızca kullanım hakkınız olan
 font, görsel, müzik ve görüntüleri kullanın.
@@ -166,7 +170,7 @@ burigma-motion film examples/showcase/film.py --frames 2,9,18  # seçili anları
 burigma-motion film examples/showcase/film.py --preview        # yarı boyut, 30 fps
 burigma-motion film examples/showcase/film.py                  # final: 1080×1920, 60 fps → examples/showcase/out/
 burigma-motion film examples/promo/film.py --from 6 --to 9     # yalnızca bir bölüm
-burigma-motion brandmark --out isaret.png                      # BURIGMA Motion işaretini PNG olarak dışa aktar
+burigma-motion brandmark --out motif.png                       # örnek filmlerdeki dört karolu motif (resmî logo değildir)
 ```
 
 API: [FILM_API.md](FILM_API.md) · Teknik tarifler: `skills/burigma-motion/references/techniques.md` ·
