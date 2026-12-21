@@ -22,6 +22,7 @@ class Ctx:
     envelope: np.ndarray | None = None   # voice loudness 0..1 sampled at env_rate, in video time
     env_rate: float = 100.0
     enable_3d: bool = True
+    mascot: bool = True                  # project switch (visual.mascot); the brand can also disable it
 
     def __post_init__(self):
         self.fonts = Fonts(self.brand.get("fonts"))

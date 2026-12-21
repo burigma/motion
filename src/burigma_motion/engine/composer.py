@@ -21,7 +21,7 @@ class Composer:
         self.L = Layout(fmt, scale)
         self.ctx = Ctx(self.L, brand, lang=plan.get("language", "en"), fps=plan.get("fps", 30), style=style,
                        seed=int(plan.get("seed", 0)), envelope=None if envelope is None else np.asarray(envelope, np.float32),
-                       env_rate=env_rate, enable_3d=plan.get("enable_3d", True))
+                       env_rate=env_rate, enable_3d=plan.get("enable_3d", True), mascot=bool(plan.get("mascot", True)))
         self.bg = Background(self.ctx, style.get("motif", "grid"), seed=int(plan.get("seed", 0)))
         self.specs = plan["scenes"]
         self.starts = [float(s["start"]) for s in self.specs]

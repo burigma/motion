@@ -36,7 +36,7 @@ class Mascot:
     def __init__(self, ctx, cfg: dict | None = None):
         self.ctx = ctx
         self.cfg = cfg or ctx.brand.get("mascot") or {}
-        self.enabled = bool(self.cfg.get("enabled", True))
+        self.enabled = bool(self.cfg.get("enabled", True)) and bool(getattr(ctx, "mascot", True))
 
     def draw(self, cv: Canvas, t: float, x: float, y: float, size: float, *, poses=None, enter: float = 0.0,
              exit_t: float | None = None, talking: bool = True, look=(0.0, 0.0), flip: bool = False,

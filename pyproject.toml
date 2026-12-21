@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "burigma-motion"
-version = "2.1.0"
+version = "2.2.0"
 description = "Offline motion design toolkit for coding agents: custom films and animated social videos rendered locally with Python and FFmpeg."
 readme = "README.md"
 license = { text = "MIT" }
@@ -13,10 +13,19 @@ authors = [{ name = "burigma" }]
 keywords = ["video", "motion-design", "kinetic-typography", "ffmpeg", "claude-code", "codex", "social-video"]
 classifiers = [
   "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Graphics",
   "Topic :: Multimedia :: Video",
 ]
 dependencies = ["Pillow>=10.0", "numpy>=1.24"]
+
+[project.urls]
+Homepage = "https://github.com/burigma/motion"
+Changelog = "https://github.com/burigma/motion/blob/main/CHANGELOG.md"
+Issues = "https://github.com/burigma/motion/issues"
 
 [project.optional-dependencies]
 whisper = ["faster-whisper>=1.0"]

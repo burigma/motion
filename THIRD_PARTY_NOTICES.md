@@ -27,7 +27,8 @@ the license of any font you configure.
 - The demo voiceover is generated on your machine by your operating system's text-to-speech engine and is not part
   of the repository.
 - The mascot "Bit" is an original design drawn from geometric primitives in `components/mascot.py`.
-- The BURIGMA Motion mark (`brandmark.py`) and the launch film are original works of this project.
+- The BURIGMA Motion mark (`brandmark.py`), the plugin icon (`.claude-plugin/icon.png`), the launch film, the
+  vertical showcase and its frames in `docs/media/` are original works of this project (MIT).
 
 ## Inspiration
 

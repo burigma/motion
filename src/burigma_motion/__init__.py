@@ -6,4 +6,4 @@ V1 explainer pipeline: voiceover or script → planned, animated social videos.
 Python (Pillow + NumPy) draws every frame, FFmpeg encodes. No browser, no server, no API key.
 """
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"

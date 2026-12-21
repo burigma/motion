@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ..util import MotionError, ff, ffmpeg, ffprobe, safe_workers, video_codec_args
+from ..util import concat_quote, MotionError, ff, ffmpeg, ffprobe, safe_workers, single_thread_workers, video_codec_args
 from .canvas import Canvas, rgb
 
 
@@ -147,7 +147,7 @@ def load_film(path: str | Path) -> Film:
     path = Path(path).resolve()
     if not path.is_file():
         raise MotionError(f"film script not found: {path}")
-    name = "_film_" + str(abs(hash(str(path))))
+    name = "_film_" + hashlib.sha1(str(path).encode("utf-8")).hexdigest()[:12]
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(path.parent))
@@ -215,6 +215,7 @@ def _run_jobs(path: Path, jobs: list, workers: int, low_gb: float = 1.5) -> list
     from concurrent.futures.process import BrokenProcessPool
     from ..util import available_memory_gb
 
+    single_thread_workers()
     pending = list(range(len(jobs)))
     done: set[int] = set()
     limit = workers

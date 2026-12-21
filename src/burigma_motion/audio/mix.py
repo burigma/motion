@@ -113,6 +113,14 @@ def _measure(path: Path, target: float) -> dict:
 
 def loudnorm(src: Path, dst: Path, target: float = -14.0) -> dict:
     m = _measure(src, target)
+    try:
+        silent = float(m["input_i"]) < -70        # e.g. no voice, no music and no SFX: nothing to normalize
+    except (TypeError, ValueError):
+        silent = True
+    if silent:
+        ff("-i", str(src), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(dst))
+        return {"target_lufs": target, "input_lufs": float("-inf"), "output_lufs": float("-inf"),
+                "output_true_peak": float("-inf"), "silent": True}
     ff("-i", str(src), "-af",
        f"loudnorm=I={target}:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
        f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true",

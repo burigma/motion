@@ -119,5 +119,81 @@ class TestV21Techniques(unittest.TestCase):
         self.assertGreater(cv2.buf[150, 150, 3], 0.9)
 
 
+class TestRelease22(unittest.TestCase):
+    def test_chamfer_matches_reference_relaxation(self):
+        from burigma_motion.motion.canvas import _chamfer
+
+        def reference(mask, cap):             # the original 8-neighbour form
+            d = np.where(mask, 0.0, cap).astype(np.float32)
+            for _ in range(int(cap) + 1):
+                p = np.pad(d, 1, mode="constant", constant_values=cap)
+                n = np.minimum.reduce([p[:-2, 1:-1] + 1, p[2:, 1:-1] + 1, p[1:-1, :-2] + 1, p[1:-1, 2:] + 1,
+                                       p[:-2, :-2] + 1.4142, p[:-2, 2:] + 1.4142, p[2:, :-2] + 1.4142,
+                                       p[2:, 2:] + 1.4142])
+                nd = np.minimum(d, n)
+                if np.array_equal(nd, d):
+                    break
+                d = nd
+            return d
+
+        r = np.random.default_rng(3)
+        for shape, cap in (((40, 70), 12.0), ((90, 50), 56.0), ((5, 5), 6.0)):
+            mask = r.random(shape) > 0.93
+            self.assertTrue(np.array_equal(_chamfer(mask, cap), reference(mask, cap)))
+
+    def test_composite_matches_reference_formula(self):
+        r = np.random.default_rng(4)
+        cv = Canvas(64, 48)
+        cv.buf[:] = r.random(cv.buf.shape, np.float32)
+        before = cv.buf.copy()
+        cov = r.random((20, 30), np.float32)
+        cv._composite(cov, 5, 7, "#3366CC", 0.8)
+        a = cov * 0.8
+        col = np.array([0x33, 0x66, 0xCC], np.float32) / 255.0
+        ref = before[7:27, 5:35].copy()
+        ref[..., :3] = col * a[..., None] + ref[..., :3] * (1 - a)[..., None]
+        ref[..., 3] = a + ref[..., 3] * (1 - a)
+        self.assertTrue(np.array_equal(cv.buf[7:27, 5:35], ref))
+
+    def test_image_in_design_space(self):
+        from PIL import Image
+        logo = Image.new("RGBA", (40, 20), (255, 0, 0, 255))
+        cv = Canvas(200, 100, scale=0.5)             # preview scale: same composition, half the pixels
+        cv.image(logo, 100, 50, w=80)                # 80x40 design px, centred
+        self.assertGreater(cv.buf[25, 50, 0], 0.99)  # centre is red
+        self.assertLess(cv.buf[25, 5, 3], 0.01)      # outside the logo stays empty
+        self.assertLess(cv.buf[2, 50, 3], 0.01)
+
+    def test_every_optional_part_can_be_switched_off(self):
+        """No voice, no mascot, no music, no SFX; captions on: still a complete video."""
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), BURIGMA_MOTION_HOME=str(d / "home"))
+            run = lambda *a: subprocess.run([sys.executable, "-m", "burigma_motion", *a], env=env, check=True,  # noqa: E731
+                                            capture_output=True, text=True)
+            (d / "script.txt").write_text("Everything is optional.\nOnly the script is needed.", encoding="utf-8")
+            run("new", str(d / "p"), "--script", str(d / "script.txt"))
+            pj = d / "p" / "project.json"
+            cfg = json.loads(pj.read_text(encoding="utf-8"))
+            cfg.setdefault("visual", {}).update({"mascot": False, "captions": True})
+            cfg.setdefault("audio", {}).update({"music": "none", "sfx": False})
+            pj.write_text(json.dumps(cfg), encoding="utf-8")
+            run("make", str(d / "p"), "--preview")
+            plan = json.loads((d / "p" / "build" / "plan.json").read_text(encoding="utf-8"))
+            self.assertFalse(any(s.get("mascot") for s in plan["scenes"]))
+            self.assertIs(plan["mascot"], False)                 # the renderer reads this switch
+            from burigma_motion.brand import load_brand
+            from burigma_motion.engine.composer import Composer
+            comp = Composer(plan, load_brand(None), "9:16", 0.25)
+            self.assertFalse(comp.ctx.mascot)
+            mix = json.loads((d / "p" / "build" / "mix.json").read_text(encoding="utf-8"))
+            self.assertTrue(mix.get("silent"))                   # nothing to normalize, and no crash
+            self.assertTrue(list((d / "p" / "out").glob("*.mp4")))
+
+    def test_concat_quote_handles_apostrophes(self):
+        from burigma_motion.util import concat_quote
+        self.assertEqual(concat_quote("/tmp/o'q/s.mp4"), "'/tmp/o'\\''q/s.mp4'")
+
+
 if __name__ == "__main__":
     unittest.main()

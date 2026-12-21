@@ -7,10 +7,12 @@ polygon, star, ring, line, bezier, morph, morph_path, trim, point_at, resample),
 (seg, keys, damped, stagger, window, Beat, bezier curves SNAP/GLIDE/PUSH/SETTLE), and
 color helpers (rgb, mixc), physics (drop, squash, impulse, ballistic), organic fx (blob, splash,
 Particles, Texture, flow_points, sample_inside), camera (Persp, extrude, draw_mesh) and canvas
-fields (cv.goo, cv.metamorph, cv.dots, layer(warp=…)). See docs/FILM_API.md.
+fields (cv.goo, cv.metamorph, cv.dots, layer(warp=…)), images (cv.image) and your own brand kit
+(load_brand). See docs/FILM_API.md.
 """
 
 from ..audio.score import Score  # noqa: F401
+from ..brand import load_brand  # noqa: F401
 from .anim import (GLIDE, PUSH, SETTLE, SNAP, Beat, bezier as curve, clamp, damped, in_back, in_cubic,  # noqa: F401
                    in_expo, in_out_cubic, keys, lerp, out_back, out_cubic, out_expo, seg, smooth, spring, stagger,
                    window)

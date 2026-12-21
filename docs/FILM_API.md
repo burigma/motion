@@ -84,6 +84,33 @@ offset for overshoot/bumps), `stagger(i, n, span)`, `window(t, a, b)`, `Beat(bpm
 `draw_mesh(cv, mesh, pos, rot, focal, colors)` render flat-shaded solids. Recipes:
 [skills/burigma-motion/references/techniques.md](../skills/burigma-motion/references/techniques.md).
 
+## Your brand and images
+
+Films are not tied to the BURIGMA look. Load your own brand kit and assets:
+
+```python
+import os
+from burigma_motion.motion import *
+
+HERE = os.path.dirname(os.path.abspath(__file__))          # the film's folder, whatever the working directory
+B = load_brand(os.path.join(HERE, "brand.json"))   # colors, fonts, logo; paths inside resolve next to brand.json
+ACCENT, INK = B["colors"]["accent"], B["colors"]["ink"]
+DISPLAY = B["fonts"]["display"] or "sans"   # a .ttf/.otf path works as `family=`
+
+@film.layer(0, 4)
+def outro(cv, t):
+    k = seg(t, 0.5, 1.1, SNAP)
+    with cv.at(960, 470, scale=0.9 + 0.1 * k):
+        cv.image(B["logo"], 0, 0, h=220, opacity=k)            # PNG/JPG/WebP, transparency kept
+    cv.text("Ships today", 960, 800, 96, INK, family=DISPLAY, align="center", opacity=k)
+```
+
+`cv.image(src, x, y, w=None, h=None, anchor="center"|"topleft", opacity=1)` places a raster image in design
+space (give `w` or `h` to keep the aspect ratio). It follows `cv.at` transforms, and works in layers, mattes
+and `layer(warp=Persp(...))`, so a screenshot can tilt in perspective. Files are cached per path.
+`burigma-motion brand logo.png --name "Acme"` derives a starter `brand.json` palette from a logo. Use only
+images, fonts and footage you have the rights to; keep client material outside this repository.
+
 ## Brand mark
 
 `burigma_motion.brandmark`: `mark(cx, cy, size)`, `tile(name, x, y, c)`, `tile_centers(cx, cy, size)`,
@@ -91,8 +118,10 @@ offset for overshoot/bumps), `stagger(i, n, span)`, `window(t, a, b)`, `Beat(bpm
 
 ## Performance
 
-Typical 1080p frames take 0.3–0.6 s per worker (metamorphs and large goo fields up to ~1.5 s); motion blur multiplies the cost of the frames it covers, so
-enable it only around fast moves (a callable). Check with `--frames` and `--preview` before the final render.
+Measured in 2.2 on one worker (Windows, Python 3.12): the 1920×1080 launch film averages ~0.6 s per frame and
+the 1080×1920 showcase ~0.6 s (it was ~1.4 s in 2.1; the output is pixel-identical). Motion blur multiplies the
+cost of the frames it covers, so enable it only around fast moves (a callable). Check with `--frames` and `--preview` before the final render.
 
-Rendering is memory-aware and resumable: workers follow free RAM, and re-running the same command after an
+Rendering is memory-aware and resumable: workers follow free RAM (each 1080p worker peaks around 0.4–0.5 GB;
+the toolkit keeps NumPy's math libraries single-threaded inside workers, since frames already run in parallel), and re-running the same command after an
 interruption reuses the finished segments in `out/_tmp_<name>/` (as long as `film.py` is unchanged).

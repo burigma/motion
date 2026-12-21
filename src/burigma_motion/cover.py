@@ -21,7 +21,8 @@ from .util import mix, upper
 def make_cover(plan: dict, brand: dict, fmt: str, title: str, out_dir: Path, name: str) -> dict:
     L = Layout(fmt)
     style = plan.get("style", {})
-    ctx = Ctx(L, brand, lang=plan.get("language", "en"), style=style, seed=int(plan.get("seed", 0)))
+    ctx = Ctx(L, brand, lang=plan.get("language", "en"), style=style, seed=int(plan.get("seed", 0)),
+              mascot=bool(plan.get("mascot", True)))
     tone = ctx.tone("accent" if plan["scenes"][0].get("tone") != "accent" else "dark")
     cv = Canvas(L.W, L.H)
     Background(ctx, style.get("motif", "grid"), int(plan.get("seed", 0))).draw(cv, 1.7, tone)

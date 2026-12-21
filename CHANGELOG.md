@@ -6,6 +6,45 @@ and the project uses [Semantic Versioning](https://semver.org/). The version liv
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-21
+
+Open-source release preparation. Existing film scripts, `project.json` files and plans keep working.
+
+### Added
+- `cv.image(src, x, y, w=, h=, anchor=, opacity=)`: place logos, screenshots and product photos in design space
+  (follows transforms, works in layers, mattes and perspective layers). `load_brand` is exported by
+  `burigma_motion.motion` so films can use your own brand kit.
+- `install.py --venv` for Pythons that refuse system-wide pip installs (PEP 668: Debian/Ubuntu, Homebrew); the
+  installer detects that case and explains it instead of failing with a pip traceback.
+- GitHub Actions test matrix: Windows, macOS and Ubuntu with Python 3.10 and 3.13.
+- Example prompts for product launches, kinetic typography, education, ads and voiceover content
+  (`docs/PROMPTS.md`, Turkish versions in the guide).
+- Plugin icon (`.claude-plugin/icon.png`, the BURIGMA Motion mark) and README showcase frames (`docs/media/`).
+- Tests for the new paths: optimized compositing and distance fields against the reference math, `cv.image`,
+  apostrophes in paths, and an explainer with every optional part switched off.
+
+### Changed
+- Faster film rendering with pixel-identical output: in-place per-channel compositing, a factored distance
+  field relaxation for `metamorph`, and glyph transforms limited to the glyph's own area. The vertical showcase
+  renders ~2.3× faster per frame (≈1.4 s → 0.6 s at 1080×1920 on one worker).
+- Lower memory: render workers keep NumPy's BLAS single-threaded (frames already run in parallel), which halves
+  each worker's committed memory (≈0.78 → 0.41 GB at 1080p) and avoids CPU oversubscription.
+- README and Turkish guide rewritten: installation per OS and agent, optional features, brand usage,
+  performance, troubleshooting.
+- The skill explains how to install the toolkit from a plugin folder, how to use the user's own brand assets,
+  and that doc links are relative to the toolkit root.
+
+### Fixed
+- The vertical showcase seeded its particle targets with Python's per-process `hash()`, so those frames changed
+  between runs and could differ between render workers. Seeds are now stable (`zlib.crc32`).
+- `visual.mascot: false` in `project.json` now also removes the mascot from outros and covers (the plan records
+  the switch; plans without it behave as before).
+- An explainer with no voice, no music and no sound effects failed at loudness normalization (silent mix);
+  it now renders a silent soundtrack.
+- macOS free-memory detection used a 4 KB page size; Apple silicon uses 16 KB pages, which made the renderer
+  start too few workers.
+- FFmpeg concat lists and the Windows demo TTS command now quote paths containing apostrophes.
+
 ## [2.1.0] - 2026-12-21
 
 ### Added

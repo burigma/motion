@@ -44,11 +44,12 @@ def synthesize(text: str, out: str | Path, pause_ms: int = 750) -> Path:
             sf = Path(td) / "s.xml"
             sf.write_text(ssml, encoding="utf-8")
             raw = raw.with_suffix(".wav")
+            q = lambda p: "'" + str(p).replace("'", "''") + "'"  # PowerShell single-quoted literal  # noqa: E731
             ps = ("Add-Type -AssemblyName System.Speech;"
                   "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
                   "$s.Rate = 1;"
-                  f"$s.SetOutputToWaveFile('{raw}');"
-                  f"$s.SpeakSsml([IO.File]::ReadAllText('{sf}'));"
+                  f"$s.SetOutputToWaveFile({q(raw)});"
+                  f"$s.SpeakSsml([IO.File]::ReadAllText({q(sf)}));"
                   "$s.Dispose()")
             subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], check=True)
         elif shutil.which("say"):

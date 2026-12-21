@@ -118,6 +118,11 @@ def ff(*args: str) -> subprocess.CompletedProcess:
     return run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", *args])
 
 
+def concat_quote(path: str | Path) -> str:
+    """Quote a path for an FFmpeg concat list (handles apostrophes, e.g. in a user folder name)."""
+    return "'" + Path(path).as_posix().replace("'", "'\\''") + "'"
+
+
 def media_duration(path: str | Path) -> float:
     r = run([ffprobe(), "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)])
     return float(r.stdout.strip())
@@ -144,10 +149,20 @@ def available_memory_gb() -> float | None:
                 if ln.startswith("MemAvailable:"):
                     return int(ln.split()[1]) / 1e6
         r = subprocess.run(["vm_stat"], capture_output=True, text=True)
+        m = re.search(r"page size of (\d+) bytes", r.stdout)     # 16384 on Apple silicon, 4096 on Intel
+        page = int(m.group(1)) if m else 4096
         pages = sum(int(x.split()[-1].strip(".")) for x in r.stdout.splitlines() if x.startswith(("Pages free", "Pages inactive")))
-        return pages * 4096 / 1e9
+        return pages * page / 1e9
     except Exception:
         return None
+
+
+def single_thread_workers() -> None:
+    """Render workers parallelize by frame, so their NumPy math libraries should not start thread pools of
+    their own: that only oversubscribes the CPU and roughly doubles each worker's committed memory.
+    Set before a process pool starts; child processes inherit it (results are unchanged)."""
+    for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+        os.environ.setdefault(k, "1")
 
 
 def safe_workers(width: int, height: int, requested: int | None = None, per_mpx_gb: float = 0.55) -> int:

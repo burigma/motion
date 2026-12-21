@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from ..util import ff, ffmpeg, video_codec_args
+from ..util import concat_quote, ff, ffmpeg, single_thread_workers, video_codec_args
 from .composer import Composer
 
 _COMPOSER: Composer | None = None
@@ -69,6 +69,7 @@ def render_video(plan: dict, brand: dict, fmt: str, out: Path, audio: Path | Non
     jobs = [(edges[k], edges[k + 1], fps, str(tmp / f"seg_{k:03d}.mp4"), quality) for k in range(nchunks) if edges[k + 1] > edges[k]]
     started = time.time()
     print(f"  rendering {total} frames ({fmt}, {fps} fps{', preview' if preview else ''}) with {workers} workers...", flush=True)
+    single_thread_workers()
     with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(plan, brand, fmt, scale, envelope)) as ex:
         segs = list(ex.map(_chunk, jobs))
     print(f"  frames done in {time.time() - started:.1f}s", flush=True)

@@ -17,6 +17,7 @@ Render:  burigma-motion film examples/showcase/film.py [--frames …] [--preview
 """
 
 import math
+import zlib
 
 import numpy as np
 
@@ -431,7 +432,7 @@ MARK_Y = 820
 MARK_S = 340
 TARGETS = {}
 for n, (x, y, c) in tile_centers(CX, MARK_Y, MARK_S).items():
-    TARGETS[n] = sample_inside(tile(n, x, y, c), 90, seed=hash(n) % 1000)
+    TARGETS[n] = sample_inside(tile(n, x, y, c), 90, seed=zlib.crc32(n.encode()) % 1000)  # stable across processes
 P_START = np.random.default_rng(5).normal(0, 1, (360, 2)) * np.array([260, 320]) + np.array([CX, CY - 60])
 P_VEL = np.random.default_rng(6).normal(0, 1, (360, 2)) * 900
 

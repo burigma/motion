@@ -14,8 +14,12 @@ Check work with PNG contact sheets and the final MP4.
 
 Run `burigma-motion doctor`. If the command is missing, find the toolkit root: the path in `TOOLKIT_PATH.txt`
 next to this file (installer copy), or two folders above this file (plugin install / repository checkout).
-Then `python -m pip install -e "<root>"`, or run `python -m burigma_motion` with `PYTHONPATH=<root>/src`.
+Then `python -m pip install -e "<root>"` (if pip refuses with "externally-managed-environment", run
+`python3 "<root>/install.py" --venv --agent none` and use `<root>/.venv/bin/burigma-motion`, on Windows
+`<root>\.venv\Scripts\burigma-motion`), or run `python -m burigma_motion` with `PYTHONPATH=<root>/src`.
+Links below such as `docs/FILM_API.md` and `examples/…` are relative to the toolkit root.
 For premium type run `burigma-motion fonts --install inter` once (OFL font, downloaded from its release).
+If FFmpeg is missing, give the user the install command the doctor prints; do not download binaries yourself.
 
 ## 1. Choose the mode
 
@@ -25,6 +29,13 @@ For premium type run `burigma-motion fonts --install inter` once (OFL font, down
 | Many quick explainers from voice notes or scripts, speed over craft | **Explainer pipeline** (§3) |
 
 Voiceover, mascot, captions, music and SFX are all optional in both modes. Films usually have no voice.
+Ask only for what changes the result (topic, length, format, brand); otherwise pick sensible defaults.
+
+**The user's own brand.** If they give a `brand.json`, logo, fonts or images, use them instead of the BURIGMA
+look: `B = load_brand("brand.json")` in a film gives `B["colors"]`, `B["fonts"]` (pass a font path as
+`family=`) and `B["logo"]`; `cv.image(path, x, y, w=…)` places a logo, screenshot or product photo.
+`burigma-motion brand logo.png --name "<Brand>"` derives a starter palette. Never copy a user's private assets
+into the toolkit repository.
 
 ## 2. Film mode — custom motion design
 
