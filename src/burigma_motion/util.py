@@ -70,10 +70,16 @@ def ffmpeg_info() -> dict:
     if not best:
         return {"ffmpeg": None, "ffprobe": None, "encoder": None}
     ff, enc = best
-    probe = re.sub(r"ffmpeg(\.exe)?$", lambda m: "ffprobe" + (m.group(1) or ""), ff)
-    if not (os.path.exists(probe) or shutil.which(probe)):
+    return {"ffmpeg": ff, "ffprobe": _probe_next_to(ff), "encoder": enc}
+
+
+def _probe_next_to(ff: str) -> str | None:
+    """ffprobe that belongs to this ffmpeg: same folder and naming (any case: Windows shims are often
+    `ffmpeg.EXE`), else ffprobe on PATH. Never returns the ffmpeg binary itself."""
+    probe = re.sub(r"ffmpeg(\.exe)?$", lambda m: "ffprobe" + (m.group(1) or ""), ff, flags=re.IGNORECASE)
+    if probe == ff or not (os.path.exists(probe) or shutil.which(probe)):
         probe = shutil.which("ffprobe")
-    return {"ffmpeg": ff, "ffprobe": probe, "encoder": enc}
+    return probe
 
 
 def ffmpeg() -> str:

@@ -190,6 +190,17 @@ class TestRelease22(unittest.TestCase):
             self.assertTrue(mix.get("silent"))                   # nothing to normalize, and no crash
             self.assertTrue(list((d / "p" / "out").glob("*.mp4")))
 
+    def test_ffprobe_is_found_next_to_uppercase_exe(self):
+        """Chocolatey / shim installs report `ffmpeg.EXE`; ffprobe must never fall back to ffmpeg itself."""
+        from burigma_motion.util import _probe_next_to
+        with tempfile.TemporaryDirectory() as td:
+            ff, probe = Path(td) / "ffmpeg.EXE", Path(td) / "ffprobe.EXE"
+            ff.write_bytes(b""); probe.write_bytes(b"")
+            self.assertEqual(Path(_probe_next_to(str(ff))).name.lower(), "ffprobe.exe")
+            probe.unlink()
+            found = _probe_next_to(str(ff))        # no ffprobe beside it: PATH or None, never ffmpeg
+            self.assertTrue(found is None or "ffprobe" in Path(found).name.lower())
+
     def test_concat_quote_handles_apostrophes(self):
         from burigma_motion.util import concat_quote
         self.assertEqual(concat_quote("/tmp/o'q/s.mp4"), "'/tmp/o'\\''q/s.mp4'")

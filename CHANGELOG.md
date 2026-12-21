@@ -44,6 +44,9 @@ Open-source release preparation. Existing film scripts, `project.json` files and
 - macOS free-memory detection used a 4 KB page size; Apple silicon uses 16 KB pages, which made the renderer
   start too few workers.
 - FFmpeg concat lists and the Windows demo TTS command now quote paths containing apostrophes.
+- On Windows, an FFmpeg reported as `ffmpeg.EXE` (Chocolatey and other shims) made the toolkit use ffmpeg in
+  place of ffprobe, so duration checks failed while the doctor reported success. ffprobe is now matched
+  case-insensitively and never falls back to the ffmpeg binary.
 
 ## [2.1.0] - 2026-12-21
 
