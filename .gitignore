@@ -221,3 +221,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------- BURIGMA Motion
+# Generated per project / per machine: never commit renders, voices or mixes
+out/
+demo-output/
+_tmp_*/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.aiff
+# Private brand kits, client logos, private mascots: keep them here or outside the repo
+brands/
+private/
+# Local editor / agent settings
+.claude/settings.local.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+Got a voice note? That's all you need.
+BURIGMA Motion listens first, then plans every scene.
+Long pauses get trimmed, and the pace gets a gentle lift.
+Hi, I'm Bit, your guide on screen.
+Fresh scene plans instead of the same old templates.
+All it needs: Python, NumPy, and FFmpeg.
+3 inputs, 1 command, and 0 API keys.
+Why does it work without a browser?
+Every frame is drawn in code, then encoded on your machine.
+Make your next explainer with BURIGMA Motion.

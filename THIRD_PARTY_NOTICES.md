@@ -1,0 +1,32 @@
+# Third-party notices
+
+BURIGMA Motion ships **only its own code and text**. It contains no third-party source code, fonts, images,
+music, sound effects or voice recordings.
+
+## Runtime dependencies (installed separately, not redistributed)
+
+| Component | Use | License |
+|---|---|---|
+| [Pillow](https://python-pillow.org) | drawing and image I/O | MIT-CMU (HPND) |
+| [NumPy](https://numpy.org) | audio synthesis, 3D math | BSD-3-Clause |
+| [FFmpeg](https://ffmpeg.org) | decoding, filters, encoding (called as an external program) | LGPL-2.1+ / GPL-2+ depending on the build; libx264 builds are GPL. Distributing *videos* made with it is unaffected. |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (optional) | local transcription | MIT; model weights under their own licenses (Whisper: MIT) |
+
+## Fonts
+
+No fonts are bundled. The renderer uses fonts named in `brand.json` or common system fonts already present on the
+machine (e.g. Segoe UI, Helvetica, DejaVu). You are responsible for the license of any font you configure.
+
+## Media
+
+- Music and sound effects are synthesized from code at render time (`audio/synth.py`) and are covered by this
+  project's MIT license.
+- The demo voiceover is generated on your machine by your operating system's text-to-speech engine and is not part
+  of the repository.
+- The mascot "Bit" is an original design drawn from geometric primitives in `components/mascot.py`.
+
+## Inspiration
+
+The agent-skill packaging (a `SKILL.md` plus Claude Code and Codex plugin manifests) follows the publicly
+documented formats of those tools and was informed by studying open-source projects such as Cinetic (MIT).
+No code or assets were copied.

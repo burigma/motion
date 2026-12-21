@@ -1,0 +1,5 @@
+# Required (FFmpeg + ffprobe are system tools, installed separately)
+Pillow>=10.0
+numpy>=1.24
+# Optional: word-level timing without a script (runs locally, no API key)
+# faster-whisper>=1.0

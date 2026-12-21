@@ -1,0 +1,15 @@
+{
+  "name": "burigma-motion-demo",
+  "language": "en",
+  "prompt": "A short, upbeat tech explainer that introduces BURIGMA Motion: voice note in, animated video out.",
+  "voice": "voice.wav",
+  "script": "script.txt",
+  "brand": "brand.json",
+  "formats": ["9:16"],
+  "fps": 30,
+  "voice_processing": {"trim_pauses": true, "max_pause": 0.35, "keep_pause": 0.2, "speed": 1.1},
+  "transcribe": "script",
+  "audio": {"music": "auto", "sfx": true, "music_gain_db": -6, "target_lufs": -14},
+  "visual": {"mascot": true, "enable_3d": true, "style": null, "seed": null},
+  "cover": {"title": "Voice note in. Video out.", "formats": ["9:16"]}
+}

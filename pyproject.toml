@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "burigma-motion"
+version = "0.1.0"
+description = "Voiceover-driven motion design toolkit for coding agents: animated social videos rendered locally with Python and FFmpeg."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "burigma" }]
+keywords = ["video", "motion-design", "kinetic-typography", "ffmpeg", "claude-code", "codex", "social-video"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Video",
+]
+dependencies = ["Pillow>=10.0", "numpy>=1.24"]
+
+[project.optional-dependencies]
+whisper = ["faster-whisper>=1.0"]
+
+[project.scripts]
+burigma-motion = "burigma_motion.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

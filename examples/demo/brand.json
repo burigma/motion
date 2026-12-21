@@ -1,0 +1,24 @@
+{
+  "name": "BURIGMA Motion",
+  "handle": "@burigma.motion",
+  "colors": {
+    "dark": "#121527",
+    "light": "#F3F0E8",
+    "accent": "#FF5A36",
+    "accent2": "#35D6A0",
+    "ink": "#151822"
+  },
+  "fonts": {"display": null, "bold": null, "regular": null, "mono": null},
+  "logo": null,
+  "mascot": {
+    "enabled": true,
+    "name": "Bit",
+    "shape": "capsule",
+    "body": "#F3F0E8",
+    "face": "#151822",
+    "eyes": "#35D6A0",
+    "accent": "#FF5A36",
+    "antenna": true,
+    "image": null
+  }
+}

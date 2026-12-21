@@ -1,0 +1,12 @@
+{
+  "name": "burigma-motion",
+  "interface": { "displayName": "BURIGMA Motion" },
+  "plugins": [
+    {
+      "name": "burigma-motion",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
